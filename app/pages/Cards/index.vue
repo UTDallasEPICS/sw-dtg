@@ -35,10 +35,13 @@
 </template>
 
 <script setup>
-  import { ref, watch } from 'vue'
-  import { cardsFor } from '#shared/decks'
+  import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 
   const route = useRoute()
+  const { $socket: socket } = useNuxtApp()
+
+  // Drawn by the server when the wheel was spun
+  const { selectedColor, currentCard: drawnCard, setSpin } = useSpinState()
 
   function closeCard() {
     isFlipped.value = false
@@ -52,14 +55,6 @@
   }
 
   /*
- I just put yellow as a placeholder, once the spinner is finished, this is where the selected color will go.
- */
-  const selectedColor = useState('selectedColor', () => null)
-
-  // Set by the game page from the room's deck selection
-  const deckIds = useState('deckIds', () => [])
-
-  /*
 This is whether the card is flipped or not. If the card is not flipped(false), then it's
 the question. Else(true) = answer
  */
@@ -68,41 +63,24 @@ the question. Else(true) = answer
   /*
 current card is the current Q/A card being displayed
  */
-  const currentCard = ref({
-    question: '',
-    answer: '',
-  })
-
-  /*
-Finds the selected card color, then looks into the selected decks for Q/As corresponding to that color, and randomly
-selects one.
- */
-  function getRandomCard() {
-    isFlipped.value = false
+  const currentCard = computed(() => {
+    if (drawnCard.value) return drawnCard.value
 
     if (!selectedColor.value) {
-      currentCard.value = {
+      return {
         question: 'Spin the wheel first to select a color.',
         answer: 'Return to the game page and spin the wheel.',
       }
-      return
     }
 
-    const cards = cardsFor(deckIds.value, selectedColor.value)
-
-    if (cards.length === 0) {
-      currentCard.value = {
-        question: 'No questions available for this color.',
-        answer: 'Please add questions to this color.',
-      }
-      return
+    return {
+      question: 'No questions available for this color.',
+      answer: 'Please add questions to this color.',
     }
-    //pick a random question
-    const randomIndex = Math.floor(Math.random() * cards.length)
+  })
 
-    //always start a new card on the question side
-    currentCard.value = cards[randomIndex]
-  }
+  //always start a new card on the question side
+  watch(drawnCard, () => (isFlipped.value = false))
 
   /*
 flips the card around(presents the answer to the question on the card)
@@ -112,9 +90,26 @@ flips the card around(presents the answer to the question on the card)
   }
 
   /*
-load a card when the page opens
+ask the server for this turn's card, so a reload shows the same one
  */
-  watch(selectedColor, getRandomCard, { immediate: true })
+  function syncGameState() {
+    socket.emit('GET_GAME_STATE', { pin: route.query.pin, name: route.query.name })
+  }
+
+  function handleGameState(data) {
+    setSpin(data.currentColor, data.currentCard)
+  }
+
+  onMounted(() => {
+    socket.on('GAME_STATE', handleGameState)
+    socket.on('connect', syncGameState)
+    syncGameState()
+  })
+
+  onUnmounted(() => {
+    socket.off('GAME_STATE', handleGameState)
+    socket.off('connect', syncGameState)
+  })
 </script>
 
 <style scoped>

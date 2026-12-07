@@ -110,6 +110,7 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
         room.currentPlayer = 0
         room.hasSpunThisTurn = false
         room.isSpinning = false
+        resetDraws(room)
 
         // Broadcast to ALL sockets in the room (host AND all students)
         io.to(pin).emit('GAME_STARTED', {
@@ -173,14 +174,16 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
         room.isSpinning = true
         room.hasSpunThisTurn = true
 
-        // Choose a random color on the SERVER
-        const colors = ['blue', 'yellow', 'red', 'purple'] as const
-
-        const color = colors[Math.floor(Math.random() * colors.length)]!
+        // Choose the color and card on the SERVER, so the whole room agrees
+        const color = drawColor(room)
+        const card = drawCard(room, color)
+        room.currentColor = color
+        room.currentCard = card
 
         // Send the result to everyone in the room
         io.to(pin).emit('SPIN_RESULT', {
           color,
+          card,
           player: room.players[playerIndex]!.name
         })
 
@@ -241,6 +244,8 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
 
         room.hasSpunThisTurn = false
         room.isSpinning = false
+        delete room.currentColor
+        delete room.currentCard
 
         // Tell everyone whose turn it is now
         io.to(pin).emit('TURN_UPDATE', {
@@ -269,7 +274,8 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
           players: room.players,
           currentTurnIndex: room.currentPlayer ?? 0,
           status: room.status,
-          deckIds: room.deckIds
+          currentColor: room.currentColor,
+          currentCard: room.currentCard
         })
       })
 
@@ -299,7 +305,8 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
           players: room.players,
           currentTurnIndex: room.currentPlayer ?? 0,
           status: room.status,
-          deckIds: room.deckIds
+          currentColor: room.currentColor,
+          currentCard: room.currentCard
         })
       })
     })
