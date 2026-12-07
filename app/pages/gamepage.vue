@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { ref, computed, onMounted, onUnmounted } from 'vue'
   import type { Socket } from 'socket.io-client'
+  import type { Card } from '#shared/decks'
 
   const route = useRoute()
 
@@ -17,14 +18,11 @@
     return ''
   })
 
-  // Decks the teacher picked; the card page draws from these
-  const deckIds = useState<string[]>('deckIds', () => [])
-
   const players = ref<Player[]>([])
   const currentTurnIndex = ref(0)
 
   const isSpinning = ref(false)
-  const selectedColor = useState<SpinnerColor | null>('selectedColor', () => null)
+  const { selectedColor, setSpin } = useSpinState()
 
   const rotation = ref(0)
   const spinDuration = 2000
@@ -59,9 +57,9 @@
   const colors: SpinnerColor[] = ['blue', 'yellow', 'red', 'purple']
 
   // Server tells us which color was selected
-  function handleSpinResult(data: { color: SpinnerColor; player: string }) {
+  function handleSpinResult(data: { color: SpinnerColor; card: Card | null; player: string }) {
     isSpinning.value = true
-    selectedColor.value = data.color
+    setSpin(data.color, data.card)
 
     const index = colors.indexOf(data.color)
 
@@ -97,7 +95,7 @@
   // Server updates whose turn it is
   function handleTurnUpdate(data: { currentTurnIndex: number; activePlayer: Player }) {
     currentTurnIndex.value = data.currentTurnIndex
-    selectedColor.value = null
+    setSpin()
     cardClicked.value = false
   }
 
@@ -105,7 +103,7 @@
   function handleGameStarted(data: { players: Player[]; currentTurnIndex: number }) {
     players.value = data.players
     currentTurnIndex.value = data.currentTurnIndex
-    selectedColor.value = null
+    setSpin()
     cardClicked.value = false
   }
 
@@ -184,9 +182,11 @@
   function handleGameState(data: {
     players: Player[]
     currentTurnIndex: number
-    deckIds: string[]
+    currentColor?: SpinnerColor
+    currentCard?: Card | null
   }) {
-    deckIds.value = data.deckIds
+    setSpin(data.currentColor, data.currentCard)
+    if (!data.currentColor) cardClicked.value = false
     players.value = data.players
     currentTurnIndex.value = data.currentTurnIndex
   }
