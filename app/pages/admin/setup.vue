@@ -19,21 +19,62 @@
       <p v-if="errorMessage" class="error-text">{{ errorMessage }}</p>
     </section>
 
+    <!-- Deck Selection: one or more premade decks -->
+    <fieldset class="deck-section" :class="{ 'none-selected': selectedDeckIds.length === 0 }">
+      <legend class="deck-legend">Decks</legend>
+      <label v-for="deck in decks" :key="deck.id" class="deck-option">
+        <input v-model="selectedDeckIds" type="checkbox" :value="deck.id" />
+        <span>{{ deck.name }}</span>
+      </label>
+      <!-- Always takes up its space, so showing the message moves nothing -->
+      <div class="deck-warning-slot" role="status">
+        <p v-if="selectedDeckIds.length === 0" class="error-text deck-warning">
+          Select at least one deck.
+        </p>
+      </div>
+    </fieldset>
+
     <!-- Action Section: Start Session Button -->
     <footer class="action-section">
-      <NuxtLink :to="`/lobby?pin=${gamePin}`" class="start-session-link">
-        <button class="start-session-btn" :disabled="!gamePin">Start Session!</button>
-      </NuxtLink>
+      <button class="start-session-btn" :disabled="!canStart" @click="startSession">
+        Start Session!
+      </button>
     </footer>
   </main>
 </template>
 
 <script setup>
-  import { ref, onMounted } from 'vue'
+  import { ref, computed, onMounted } from 'vue'
+  import { decks, DEFAULT_DECK_IDS } from '#shared/decks'
 
   // Reactive state for room PIN and any network errors
   const gamePin = ref('')
   const errorMessage = ref('')
+
+  const selectedDeckIds = ref([...DEFAULT_DECK_IDS])
+  const isStarting = ref(false)
+  const canStart = computed(
+    () => !!gamePin.value && selectedDeckIds.value.length > 0 && !isStarting.value
+  )
+
+  // Saves the deck selection to the room, then opens the lobby
+  async function startSession() {
+    errorMessage.value = ''
+    isStarting.value = true
+
+    try {
+      await $fetch(`/api/rooms/${gamePin.value}/decks`, {
+        method: 'PUT',
+        body: { deckIds: selectedDeckIds.value },
+      })
+      await navigateTo(`/lobby?pin=${gamePin.value}`)
+    } catch (err) {
+      errorMessage.value = 'Failed to save the decks. Please try again.'
+      console.error('Error saving decks:', err)
+    } finally {
+      isStarting.value = false
+    }
+  }
 
   // Generates a 6-digit game PIN from the backend API
   async function generateGamePin() {
@@ -104,6 +145,61 @@
     align-items: center;
     justify-content: center;
     margin: auto 0; /* Vertically centers the pill in the open space */
+    padding: 1.5rem 0;
+  }
+
+  .deck-section {
+    width: 100%;
+    max-width: 290px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    border: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .deck-legend {
+    width: 100%;
+    text-align: center;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #111111;
+    margin-bottom: 0.75rem;
+  }
+
+  .deck-option {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background-color: #ffffff;
+    color: #111111;
+    font-weight: 700;
+    padding: 0.8rem 1rem;
+    border-radius: 18px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  }
+
+  .deck-option input {
+    width: 1.2rem;
+    height: 1.2rem;
+    accent-color: #1e3a8a;
+  }
+
+  .deck-warning-slot {
+    height: 2.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .error-text.deck-warning {
+    margin: 0;
+  }
+
+  .none-selected .deck-option {
+    box-shadow: 0 0 12px 2px rgba(220, 38, 38, 0.55);
   }
 
   /* White pill with bold offset black shadow matching Figma mock */
@@ -159,15 +255,9 @@
     justify-content: center;
   }
 
-  .start-session-link {
-    width: 100%;
-    max-width: 290px;
-    display: flex;
-    text-decoration: none;
-  }
-
   .start-session-btn {
     width: 100%;
+    max-width: 290px;
     background-color: #ffffff;
     color: #111111;
     font-size: 1.85rem;
@@ -227,11 +317,12 @@
       font-size: 2.4rem;
     }
 
-    .start-session-link {
+    .deck-section {
       max-width: 320px;
     }
 
     .start-session-btn {
+      max-width: 320px;
       font-size: 2.1rem;
       padding: 1.25rem 2rem;
       border-radius: 28px;

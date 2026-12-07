@@ -11,6 +11,7 @@ export interface GameRoom {
   createdAt: number
   status: 'LOBBY' | 'PLAYING' | 'FINISHED'
   players: Player[] // <-- Make sure this is Player[], NOT string[]
+  deckIds: string[]
   currentPlayer?: number
 
 

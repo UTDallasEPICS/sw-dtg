@@ -1,0 +1,174 @@
+{
+  "id": "boundaries",
+  "name": "Boundaries & Respect",
+  "cards": {
+    "blue": [
+      {
+        "question": "(Y/N) Your partner says they will hurt themselves if you ever break up with them. Should you be concerned?",
+        "answer": "Yes. This puts pressure on you to stay and is a form of emotional control. Take the threat seriously and tell a trusted adult right away. You can also call or text 988, or call 911 if there is immediate danger. You are not responsible for handling it alone."
+      },
+      {
+        "question": "(Y/N) Someone you started dating last week is already saying 'I love you', planning your future together and getting upset when you want to slow down. Should you be concerned?",
+        "answer": "Yes. Moving very fast and pushing past your comfort level can be a red flag. A healthy relationship moves at a pace that feels right to both people."
+      },
+      {
+        "question": "(Y/N) Your friend's partner keeps making 'jokes' about them in front of others. Your friend laughs, but looks hurt. Should you be concerned?",
+        "answer": "Yes. Jokes that repeatedly embarrass someone can be put downs in disguise. Check in with your friend privately and ask how it makes them feel."
+      },
+      {
+        "question": "(Y/N) Your partner often says, 'If you really loved me, you would do this for me.' Should you be concerned?",
+        "answer": "Yes. Using love to pressure someone into something is manipulation. Caring about someone does not mean giving up your right to say No."
+      },
+      {
+        "question": "(Y/N) Your partner wants to spend Saturday with their own friends and without you. Should you be concerned?",
+        "answer": "No. Having separate friends and interests is part of a healthy relationship. If it bothers you, talk about how you can both make time for each other."
+      },
+      {
+        "question": "(Y/N) Every time you do well at something, like making a team or getting a good grade, your partner acts annoyed or says it is not a big deal. Should you be concerned?",
+        "answer": "Yes. A supportive partner is happy for your success. Repeatedly putting down your achievements can lower your confidence and is a warning sign."
+      },
+      {
+        "question": "(Y/N) After hurting you, your partner brings gifts and promises it will never happen again, but it keeps happening. Should you be concerned?",
+        "answer": "Yes. A pattern of hurt, apology and hurt again is common in abusive relationships. Real change shows in actions over time, not in gifts or promises."
+      },
+      {
+        "question": "Name two qualities you want in a friend or partner and explain why they matter to you.",
+        "answer": "Answers will vary. Common qualities: honesty, respect, trust, kindness, loyalty, good listening and a sense of humor. Knowing what matters to you helps you notice when something is missing."
+      },
+      {
+        "question": "What is the difference between privacy and secrecy in a relationship?",
+        "answer": "Privacy is keeping some things for yourself, like a journal or a talk with a friend. Secrecy is hiding something because it could hurt someone or because you are afraid of what will happen. Everyone is allowed privacy."
+      },
+      {
+        "question": "How could you tell a friend you are worried about their relationship without pushing them away?",
+        "answer": "Talk in private. Describe what you have noticed instead of insulting their partner. Listen without judging, do not give ultimatums, and let them know you are there for them. Get a trusted adult involved if they are in danger."
+      }
+    ],
+    "yellow": [
+      {
+        "question": "(T/F) If you are dating someone, you should share your phone and social media passwords to show you trust them.",
+        "answer": "False. Trust does not require access to your accounts. You can choose to keep your passwords private, and a respectful partner will accept that."
+      },
+      {
+        "question": "(Y/N) Someone keeps asking you for a private photo after you have already said No. Is this okay?",
+        "answer": "NO. Repeated asking is pressure. You do not owe anyone a photo. Save the messages, block them if you need to and tell a trusted adult."
+      },
+      {
+        "question": "(T/F) If someone sends you a private picture, it is yours to share.",
+        "answer": "FALSE. Sharing it without permission breaks their trust and can cause serious harm. Sharing private pictures of someone under 18 is also a crime. Do not forward it, and tell a trusted adult."
+      },
+      {
+        "question": "(Y/N) Can you say No to a hug, even from a friend or family member?",
+        "answer": "YES. You decide who touches you. You can offer something else, like a wave or a high five."
+      },
+      {
+        "question": "(T/F) If someone pays for a date, you owe them something in return.",
+        "answer": "FALSE. Paying for food or a ticket never buys affection or physical contact. You can always say No."
+      },
+      {
+        "question": "(Y/N) A friend posts a picture of you that you do not like. Is it okay to ask them to take it down?",
+        "answer": "Yes. You have a say in what is shared about you. A good habit is to ask before posting pictures of other people."
+      },
+      {
+        "question": "(T/F) Setting a boundary means you do not care about the other person.",
+        "answer": "False. Boundaries tell others what you are and are not comfortable with. They help relationships stay respectful and honest."
+      },
+      {
+        "question": "(Y/N) Someone you only know online asks you to keep your chats secret and to meet them alone. Should you be concerned?",
+        "answer": "YES. Asking for secrecy and a private meeting are serious warning signs. People online may not be who they say they are. Do not go, and tell a trusted adult."
+      },
+      {
+        "question": "You are added to a group chat where classmates are passing around an embarrassing picture of another student. What should you do?",
+        "answer": "Do not save or share it. If you feel safe, say it is not okay. Report it to a trusted adult and check on the student. Staying silent can make it seem like everyone agrees."
+      },
+      {
+        "question": "Your friend turned someone down, but that person keeps asking them out and showing up wherever they are. What could you do?",
+        "answer": "Stay with your friend so they are not alone, help them write down what is happening and go with them to tell a trusted adult. No means No, and repeatedly following someone can be stalking."
+      }
+    ],
+    "red": [
+      {
+        "question": "(T/F) Only girls can be victims of dating abuse.",
+        "answer": "False. Anyone can experience abuse, and anyone can be abusive. Some people find it harder to ask for help because they think no one will believe them."
+      },
+      {
+        "question": "(T/F) If your partner has never hit you, your relationship cannot be abusive.",
+        "answer": "False. Abuse can be emotional, verbal, digital, financial or sexual. It does not have to leave a mark to cause harm."
+      },
+      {
+        "question": "(T/F) Abuse can happen in LGBTQ+ relationships.",
+        "answer": "True. Abuse can happen in any relationship. A threat to 'out' someone is one way a partner may try to control them. Everyone deserves support and safety."
+      },
+      {
+        "question": "(T/F) If a relationship was really that bad, the person would just leave.",
+        "answer": "False. Leaving can be hard because of fear, love, hope that things will change, shared friends or feeling alone. Support a friend without blaming them."
+      },
+      {
+        "question": "(T/F) If someone was drinking when they hurt their partner, it is not really their fault.",
+        "answer": "FALSE. Alcohol or drugs are never an excuse. Each person is responsible for how they treat others."
+      },
+      {
+        "question": "(Y/N) You want to break up, but you know it will hurt the other person. Is it okay to end it anyway?",
+        "answer": "YES. You can end a relationship at any time. Be honest and kind. If you are afraid of how they will react, make a safety plan with a trusted adult first."
+      },
+      {
+        "question": "(T/F) Once you apologize, the other person has to forgive you right away.",
+        "answer": "False. A real apology takes responsibility without expecting anything back. The other person gets to decide if and when they are ready to forgive."
+      },
+      {
+        "question": "(T/F) Online abuse is not serious because you can just log off.",
+        "answer": "False. Messages, posts and rumors can follow someone everywhere and affect their sleep, school and mental health. Save the evidence and report it."
+      },
+      {
+        "question": "(Y/N) Your friend tells you something that makes you think they are in danger and asks you to promise not to tell anyone. Should you keep the secret?",
+        "answer": "NO. Safety comes before secrecy. Be honest with your friend that you care too much to stay quiet, and tell a trusted adult."
+      },
+      {
+        "question": "(Y/N) Your ex keeps messaging you from new accounts after you blocked them. Should you tell someone?",
+        "answer": "YES. Continuing to contact someone who has cut off contact can be stalking. Save the messages and tell a trusted adult."
+      }
+    ],
+    "purple": [
+      {
+        "question": "Give three signs of a healthy relationship.",
+        "answer": "Trust. Respect. Honesty. Good communication. Support. Equality. Feeling safe to be yourself. Time for friends and family."
+      },
+      {
+        "question": "Give three respectful ways to say No.",
+        "answer": "'No, thank you.' 'I am not comfortable with that.' 'I do not want to.' 'Not for me, but we could do something else.' You do not have to give a reason."
+      },
+      {
+        "question": "Give three examples of digital abuse.",
+        "answer": "Demanding passwords. Posting embarrassing pictures. Spreading rumors online. Sending threats. Making fake accounts. Pressuring someone for pictures. Tracking someone without permission."
+      },
+      {
+        "question": "Give three examples of a personal boundary.",
+        "answer": "Not sharing passwords. Asking before touching. No texting late at night. Time alone to study or rest. No name calling during disagreements. Asking before posting pictures."
+      },
+      {
+        "question": "Give three healthy ways to handle being told No or being turned down.",
+        "answer": "Accept the answer. Do not keep asking. Talk with someone you trust. Give yourself time. Do something you enjoy. Remember that rejection does not decide your worth."
+      },
+      {
+        "question": "Give three things you can say or do when you hear someone spreading a rumor.",
+        "answer": "'That is not cool.' 'How do you know that is true?' Change the subject. Do not repeat it. Check on the person being talked about. Tell a trusted adult."
+      },
+      {
+        "question": "Give three ways to rebuild trust after you let a friend down.",
+        "answer": "Admit what you did. Apologize without excuses. Listen to how it affected them. Keep your promises. Give them time. Change the behavior."
+      },
+      {
+        "question": "Ask the group to identify five ways to be a good listener.",
+        "answer": "Put your phone away. Make eye contact if comfortable. Do not interrupt. Ask questions. Repeat back what you heard. Do not judge. Ask if they want advice or just someone to listen."
+      },
+      {
+        "question": "Ask the group to name a couple from a show, movie or song. Is their relationship healthy or unhealthy, and why?",
+        "answer": "Answers will vary. Look for respect, honesty and equal say, or for jealousy, control and pressure. Stories sometimes make unhealthy behavior look romantic."
+      },
+      {
+        "question": "Ask the group to share three ways to support a friend after a breakup.",
+        "answer": "Listen. Invite them to do things. Do not speak badly about people to take sides. Check in over time. Help them find a trusted adult if they seem very sad or unsafe."
+      }
+    ]
+  }
+}

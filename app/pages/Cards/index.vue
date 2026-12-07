@@ -36,6 +36,7 @@
 
 <script setup>
   import { ref, watch } from 'vue'
+  import { cardsFor } from '#shared/decks'
 
   const route = useRoute()
 
@@ -51,145 +52,12 @@
   }
 
   /*
-   * QUESTION BANK
-   */
-  const questionBank = {
-    blue: [
-      {
-        question:
-          '(Y/N) You notice your friend is being ‘text bombed’ by their partner - like they are becoming obsessed with their every move. Should you be concerned?',
-        answer:
-          "Obsessing about a partner's whereabouts is a red flag for abusive relationships. Let your friends know you are concerned.",
-      },
-      {
-        question:
-          "(Y/N) Should you be concerned? Your friend says to you, 'You know, I'm just trying to keep them happy, I feel like I'm walking on eggshells, but you know how they are.'",
-        answer:
-          "Yes. These statements, 'I have tried everything to keep them happy, walking on eggshells' are said by the victims of abusive relationships.  Individuals will not say they are in an abusive relationship, but they will use these phrases to describe the abuse.",
-      },
-      {
-        question:
-          "(Y/N) Your best friend is dating someone, and you see significant changes to their appearance, taste in music and hobbies. When you confront them they say, 'Well, you know, Sam likes it better when I…'  Should you be concerned?",
-        answer:
-          'Yes. Significant changes to appearance, and other activities to please a partner can be a red flag for an abusive relationship.',
-      },
-      {
-        question: 'Give 3 other words that are used to describe when someone is dating.',
-        answer:
-          'People define dating in different ways. Common words: going out, together, being with someone, seeing each other, hubby/wifey status, just friends, friends with benefits, hooking up. It is important both parties discuss where they are in the dating relationship.',
-      },
-      {
-        question:
-          '(Y/N) Your partner is saying you need to spend more time with them and less with your friends. When you say No, they get angry, moody and make you feel guilty. Should you be concerned?',
-        answer:
-          'Yes. Isolation is a key factor in abusive relationships and is patterns seen over a period of time. Isolated incidents of wanting more time together can be discussed in healthy relationships through communication.',
-      },
-      {
-        question:
-          'Describe what can happen if both parties in the relationship are not in agreement as to their dating status? ',
-        answer:
-          'Partners should agree to the same level of status. While this may be a difficult conversation, it will keep from problems occurring. ',
-      },
-    ],
-
-    yellow: [
-      {
-        question: '(T/F) Abuse in relationships happens only because of anger.',
-        answer:
-          'False. Abuse in relationships happens because of one party desires to have power and control over another person through fear, force or manipulation.',
-      },
-      {
-        question:
-          '(Y/N) Because I said Yes once, now my partner makes me feel that I have to all the time. Can I say No?',
-        answer: 'YES. Consent must be given every time. Once given doesn’t mean always given. ',
-      },
-      {
-        question: '(T/F)Should I ask if I can kiss someone?',
-        answer:
-          'TRUE. Asking if you can kiss someone is showing respect to one another and ensuring that both parties are comfortable with what is happening or moving to a next step. ',
-      },
-      {
-        question: "(Y/N) My partner cares about my every move, doesn't that mean they love me? ",
-        answer:
-          "NO. Constantly checking on you, extreme jealousy or insecurity, checking phone or car mileage can be signs of abusive relationships. This is much greater than caring for someone. Healthy relationships communicate to meet each other's needs and are built on trust and a certain amount of freedom. ",
-      },
-      {
-        question: '(T/F) Consent is an agreement given through verbal communication?',
-        answer:
-          "True. Consent is a verbal agreement. It cannot be given if the person is not able to communicate, such as a person 'passed out'.",
-      },
-      {
-        question:
-          'You see a person at a party who is really intoxicated.  You see someone else really beginning to take advantage of them.  What should you do?',
-        answer:
-          "Bystander intervention can help stop someone from taking advantage of an intoxicated person at parties.  While this might be uncomfortable it will lead to a safer environment.  Don't approach alone if you don't feel safe. Get a few friends to go together to get more information.",
-      },
-    ],
-
-    red: [
-      {
-        question: '(T/F) Only serious relationships experience abuse?',
-        answer:
-          'False. Whether you are in a long term, committed, or casual experience you can experience abuse.  Friendships and dating relationships can have abusive patterns. Learn red flags of unhealthy relationships.',
-      },
-      {
-        question:
-          '(Y/N) My friends tell me the best way to get back at my ex for breaking up with me is to let everyone know the truth about them. I could easily send it out on social and people would know how bad they really are. Should I?',
-        answer:
-          'No. This is not good advice from friends on how to handle this issue. How would you feel if someone did this to you or your friend? Sending out this type of information on social media can be called cyberbullying.',
-      },
-      {
-        question:
-          "(Y/N) I don't feel like I have an equal say or can't express how I feel in my relationship. Should I be concerned? ",
-        answer:
-          'YES. Remember every relationship consists of two people. Both you and your partner should have equal say and should not be afraid to express how you feel.',
-      },
-      {
-        question: '(T/F) The most common type of sexual assault or rape is from strangers? ',
-        answer:
-          '7 out of 10 sexual assaults happen with someone you know. Date rape and non stranger sexual assault are the same thing. ',
-      },
-      {
-        question:
-          '(T/F) My partner and I had an argument. If we love each other, is it okay to still argue?',
-        answer:
-          'Every relationship has arguments and disagreements sometimes. This is normal. How you choose to deal with your disagreements is what really counts. Both people should work hard to communicate effectively. Show respect and listen to each other’s feelings and concerns. ',
-      },
-      {
-        question:
-          '(T/F) A friend tells you that their partner slapped them the other day. The best thing to do is to go confront that partner and tell them to stop! ',
-        answer:
-          'FALSE. First validate their courage for sharing this information with you.  Next ask them what they would like to do? This type of abuse will escalate in a relationship and it is not okay.  Encourage them to seek support through a school counselor, look up resources with them on the internet.',
-      },
-    ],
-
-    purple: [
-      {
-        question: 'Give three examples of emotional abuse.',
-        answer: 'Teasing. Bullying. Humiliation. Put downs. Betrayal. Gossiping.',
-      },
-      {
-        question: 'Give three people or places to get help from an abusive situation.',
-        answer:
-          'Parent. Teacher. School Counselor. Doctor. Crisis center or help line for teens or abuse. Faith leader. Police. Trusted mentor, family friend or family member.',
-      },
-      {
-        question: 'Give three examples of physical abuse',
-        answer:
-          'Slapping. Punching. Grabbing. Shaking. Smacking. Kicking. Hair pulling. Tearing clothes. Taking phone, glasses, food or other personal & important items. Choking, hurting a part of your body. Threatening to break or hurt something or someone special to you.',
-      },
-      {
-        question: 'Ask the group to identify five ways to manage anger in a healthy way?',
-        answer:
-          'Identify what caused the anger. Self-awareness. Think before responding. Breathe. Count to 10. If possible, take a brief break or a short walk to allow time to think. Make a decision for your best choice. Talk about your feelings with someone you trust. Exercise. Draw to express emotions. ',
-      },
-    ],
-  }
-
-  /*
  I just put yellow as a placeholder, once the spinner is finished, this is where the selected color will go.
  */
   const selectedColor = useState('selectedColor', () => null)
+
+  // Set by the game page from the room's deck selection
+  const deckIds = useState('deckIds', () => [])
 
   /*
 This is whether the card is flipped or not. If the card is not flipped(false), then it's
@@ -206,7 +74,7 @@ current card is the current Q/A card being displayed
   })
 
   /*
-Finds the selected card color, then looks into the question bank for Q/As corresponding to that color, and randomly
+Finds the selected card color, then looks into the selected decks for Q/As corresponding to that color, and randomly
 selects one.
  */
   function getRandomCard() {
@@ -220,9 +88,9 @@ selects one.
       return
     }
 
-    const cards = questionBank[selectedColor.value]
+    const cards = cardsFor(deckIds.value, selectedColor.value)
 
-    if (!cards || cards.length === 0) {
+    if (cards.length === 0) {
       currentCard.value = {
         question: 'No questions available for this color.',
         answer: 'Please add questions to this color.',
