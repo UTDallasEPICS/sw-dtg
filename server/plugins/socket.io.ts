@@ -193,6 +193,21 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
         }, 2000)
       })
 
+      // Player left the lobby page without disconnecting (Home, Back).
+      // Only acts while the room is in LOBBY: when the game starts, the lobby
+      // page unmounts after the game page has already joined the channel, and
+      // leaving it then would cut the player off from SPIN_RESULT etc.
+      socket.on('LEAVE_ROOM', ({ pin }: { pin: string }) => {
+        const room = activeRooms.get(pin)
+        if (!room || room.status !== 'LOBBY') return
+
+        socket.leave(pin)
+        const index = room.players.findIndex((p) => p.id === socket.id)
+        if (index === -1) return
+        room.players.splice(index, 1)
+        io.to(pin).emit('ROSTER_UPDATE', room.players)
+      })
+
       // 4. Socket disconnection cleanup
       socket.on('disconnect', () => {
         for (const [pin, room] of activeRooms.entries()) {

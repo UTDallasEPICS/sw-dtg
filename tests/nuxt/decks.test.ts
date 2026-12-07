@@ -50,7 +50,7 @@ describe('deck selection (admin/setup.vue)', () => {
     await flushPromises()
 
     const [first, second] = wrapper.findAll<HTMLInputElement>('input[type="checkbox"]')
-    const start = wrapper.get('button')
+    const start = wrapper.get('button.start-session-btn')
     expect(first!.element.checked).toBe(true)
 
     await first!.setValue(false)

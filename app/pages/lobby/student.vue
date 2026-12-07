@@ -57,8 +57,11 @@
     })
   })
 
-  // Clean up listeners on unmount
+  // Clean up listeners on unmount. Leaving also tells the server, so a student
+  // who goes back home drops off the roster. Once the game has started the
+  // server ignores this, so moving on to the game page removes nobody.
   onUnmounted(() => {
+    if (pin.value) $socket.emit('LEAVE_ROOM', { pin: pin.value.trim() })
     $socket.off('connect', setupSocket)
     $socket.off('ROSTER_UPDATE')
     $socket.off('GAME_STARTED')
@@ -67,6 +70,7 @@
 
 <template>
   <main class="student-lobby-container">
+    <HomeButton confirm-message="Leave the lobby?" />
     <!-- Header: Game Title -->
     <header class="header-section">
       <h1 class="game-title">Stronger Twister</h1>

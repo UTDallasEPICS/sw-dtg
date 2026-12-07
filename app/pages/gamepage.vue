@@ -194,6 +194,7 @@
 
 <template>
   <div class="game">
+    <HomeButton confirm-message="Leave the game?" />
     <h1>Stronger Twister</h1>
     <div v-if="currentPlayer" class="turn-banner">
       <div class="turn-icon"></div>

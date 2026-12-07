@@ -141,6 +141,7 @@
 
 <template>
   <main class="join-container">
+    <HomeButton />
     <!-- Header: Game Title -->
     <header class="header-section">
       <h1 class="game-title">Stronger Twister</h1>

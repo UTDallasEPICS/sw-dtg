@@ -1,5 +1,6 @@
 <template>
   <main class="setup-container">
+    <HomeButton />
     <!-- Header: Title centered at top -->
     <header class="header-section">
       <h1 class="game-title">Stronger Twister</h1>
