@@ -4,8 +4,8 @@ This guide teaches you how to run, read, write, review, and troubleshoot the aut
 tests in this template. **It assumes no prior testing experience.** If a word looks
 unfamiliar, check [Words you'll see](#words-youll-see) first.
 
-The template ships with a small **Vitest** baseline: one real component test for the
-application shell. Vitest is the test runner (the program that finds and runs your tests).
+The project ships with a small **Vitest** baseline: component tests for the home button,
+the homepage and deck selection. Vitest is the test runner (the program that finds and runs your tests).
 
 > **What this baseline needs:** nothing external. It runs with **no `.env` file, no
 > database, no real email, no browser installation, no dev server, and no customer data.**
@@ -103,8 +103,8 @@ pnpm test
 ends with a summary like:
 
 ```
- Test Files  1 passed (1)
-      Tests  2 passed (2)
+ Test Files  3 passed (3)
+      Tests  11 passed (11)
 ```
 
 Exact counts, timings, and version numbers will differ over time — that's fine. **What
@@ -124,12 +124,12 @@ echo $?
 
 ## Everyday commands
 
-| Command                                                       | What it does                                                                 |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `pnpm test`                                                   | Run all tests once and exit (use this before opening an MR).                 |
-| `pnpm test:watch`                                             | Run tests and **keep watching** — re-runs on save. Press **Ctrl+C** to stop. |
-| `pnpm exec vitest run tests/nuxt/app-shell.test.ts`           | Run just **one file**.                                                       |
-| `pnpm exec vitest run -t "links the brand to the home route"` | Run just **one named test** (matches the text in `it(...)`).                 |
+| Command                                                         | What it does                                                                 |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `pnpm test`                                                     | Run all tests once and exit (use this before opening an MR).                 |
+| `pnpm test:watch`                                               | Run tests and **keep watching** — re-runs on save. Press **Ctrl+C** to stop. |
+| `pnpm exec vitest run tests/nuxt/home-button.test.ts`           | Run just **one file**.                                                       |
+| `pnpm exec vitest run -t "goes to the homepage without asking"` | Run just **one named test** (matches the text in `it(...)`).                 |
 
 > Tip: to filter by name, use `pnpm exec vitest run -t "..."` (not `pnpm test -- -t`). The
 > `pnpm exec` form passes the flag straight to Vitest.
@@ -138,9 +138,10 @@ echo $?
 
 ## Reading the included test
 
-The baseline test is [`tests/nuxt/app-shell.test.ts`](../tests/nuxt/app-shell.test.ts). It
-renders the real application shell (`app/app.vue`) and checks two things that are always
-present: the brand links home, and the theme toggle is reachable by screen readers.
+The example test is [`tests/nuxt/home-button.test.ts`](../tests/nuxt/home-button.test.ts).
+It renders the real home button (`app/components/HomeButton.vue`) and checks that it is
+labelled for screen readers and that clicking it goes to the homepage, asking first only
+when the page wants a confirmation.
 
 Every test follows **Arrange → Act → Assert**:
 
@@ -151,31 +152,36 @@ Every test follows **Arrange → Act → Assert**:
 ```ts
 // @vitest-environment nuxt          // run this file in the Nuxt environment
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest' // the toolkit
-import { mountSuspended } from '@nuxt/test-utils/runtime' // renders Nuxt components
-import App from '../../app/app.vue' // the component under test
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime' // Nuxt helpers
+import HomeButton from '../../app/components/HomeButton.vue' // the component under test
 
-describe('application shell (app.vue)', () => {
+// A MOCK: replace navigateTo with a fake that only records how it was called.
+const { navigateToMock } = vi.hoisted(() => ({ navigateToMock: vi.fn() }))
+mockNuxtImport('navigateTo', () => navigateToMock)
+
+describe('home button (HomeButton.vue)', () => {
   // a SUITE: a group of related cases
-  let fetchSpy
+  const confirmSpy = vi.fn() // a fake confirm dialog (the test environment has none)
 
   beforeEach(() => {
-    // ARRANGE: watch the network so we can prove the shell renders offline.
-    fetchSpy = vi.spyOn(globalThis, 'fetch')
+    // ARRANGE: forget earlier navigations, and put the fake dialog in place.
+    navigateToMock.mockClear()
+    confirmSpy.mockReset()
+    vi.stubGlobal('confirm', confirmSpy)
   })
   afterEach(() => {
-    fetchSpy.mockRestore()
+    vi.unstubAllGlobals()
   })
 
-  it('links the brand to the home route', async () => {
+  it('goes to the homepage without asking', async () => {
     // a TEST CASE
-    // ACT: render the shell; stub <NuxtPage/> so no page/route loads.
-    const wrapper = await mountSuspended(App, { global: { stubs: { NuxtPage: true } } })
+    // ACT: render the button and click it.
+    const wrapper = await mountSuspended(HomeButton)
+    await wrapper.get('button').trigger('click')
 
-    // ASSERT: the brand link says "Nuxt Template" and points to "/".
-    const brandLink = wrapper.get('a')
-    expect(brandLink.text()).toContain('Nuxt Template') // matcher: text contains
-    expect(brandLink.attributes('href')).toBe('/') // matcher: exact equality
-    expect(fetchSpy).not.toHaveBeenCalled() // matcher: never called
+    // ASSERT: no dialog, and we were sent to "/homepage".
+    expect(confirmSpy).not.toHaveBeenCalled() // matcher: never called
+    expect(navigateToMock).toHaveBeenCalledWith('/homepage') // matcher: called with
   })
 })
 ```
@@ -187,10 +193,12 @@ The pieces:
 - **`it(name, fn)`** (same as **`test`**) defines one test case; its `name` is what `-t`
   matches.
 - **`expect(actual)`** starts an assertion about a value.
-- **Matchers** finish it: `.toBe(x)` (exact equality), `.toContain(x)` (includes),
-  `.not.toHaveBeenCalled()` (a spy/mock was never used). There are many more.
-- **`mountSuspended`** renders a Nuxt component with auto-imports and Nuxt UI available;
-  **stubbing** `NuxtPage` keeps the test to just the shell.
+- **Matchers** finish it: `.toBe(x)` (exact equality), `.toHaveBeenCalledWith(x)` (a
+  spy/mock was called with these arguments), `.not.toHaveBeenCalled()` (never used).
+  There are many more.
+- **`mountSuspended`** renders a Nuxt component with auto-imports and Nuxt UI available.
+- **`mockNuxtImport`** swaps a Nuxt helper such as `navigateTo` for a fake, so the test
+  checks where the button _would_ go without actually changing pages.
 
 ---
 
@@ -200,20 +208,25 @@ This teaches you what a failure looks like. **You will undo every change — not
 permanent.**
 
 1. **Green.** Run `pnpm test`. Everything passes.
-2. **Make it red.** In `tests/nuxt/app-shell.test.ts`, change the expected href from `'/'` to
-   `'/wrong'`:
+2. **Make it red.** In `tests/nuxt/home-button.test.ts`, in the test "goes to the homepage
+   without asking", change the expected path from `'/homepage'` to `'/wrong'`:
    ```ts
-   expect(brandLink.attributes('href')).toBe('/wrong')
+   expect(navigateToMock).toHaveBeenCalledWith('/wrong')
    ```
    Run `pnpm test`. It **fails** with something like:
    ```
-   AssertionError: expected '/' to be '/wrong' // Object.is equality
-   - Expected: "/wrong"
-   + Received: "/"
+   AssertionError: expected "vi.fn()" to be called with arguments: [ '/wrong' ]
+
+     1st vi.fn() call:
+
+     [
+   -   "/wrong",
+   +   "/homepage",
+     ]
    ```
-   Read it as: _expected_ `/wrong`, but the code actually produced (_received_) `/`. The exact
-   wording varies by Vitest version — focus on the expected-vs-received pair.
-3. **Green again.** Change it back to `'/'` and run `pnpm test`. It passes.
+   Read it as: _expected_ (`-`) `/wrong`, but the code actually produced (_received_, `+`) `/homepage`.
+   The exact wording varies by Vitest version — focus on the expected-vs-received pair.
+3. **Green again.** Change it back to `'/homepage'` and run `pnpm test`. It passes.
 
 You just experienced the whole loop: a passing test, a failing test that explains itself, and
 a fix. Real test-driven work is the same loop.
@@ -225,17 +238,17 @@ a fix. Real test-driven work is the same loop.
 **Passing** (numbers/timings vary):
 
 ```
- Test Files  1 passed (1)
-      Tests  2 passed (2)
+ Test Files  3 passed (3)
+      Tests  11 passed (11)
 ```
 
 **Failing** (numbers/wording vary):
 
 ```
- FAIL  tests/nuxt/app-shell.test.ts > application shell (app.vue) > links the brand to the home route
-AssertionError: expected '/' to be '/wrong'
- Test Files  1 failed (1)
-      Tests  1 failed | 1 passed (2)
+ FAIL  tests/nuxt/home-button.test.ts > home button (HomeButton.vue) > goes to the homepage without asking
+AssertionError: expected "vi.fn()" to be called with arguments: [ '/wrong' ]
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 10 passed (11)
 ```
 
 Don't match this output character-for-character across versions. The signal is the word

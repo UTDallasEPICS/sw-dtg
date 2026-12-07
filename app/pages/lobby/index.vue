@@ -53,6 +53,7 @@
 
 <template>
   <main class="lobby-container">
+    <HomeButton confirm-message="Leave the lobby? Students will be left waiting." />
     <!-- Header: Title & Room PIN -->
     <header class="header-section">
       <h1 class="game-title">Stronger Twister</h1>
