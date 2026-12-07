@@ -268,7 +268,8 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
           pin,
           players: room.players,
           currentTurnIndex: room.currentPlayer ?? 0,
-          status: room.status
+          status: room.status,
+          deckIds: room.deckIds
         })
       })
 
@@ -297,7 +298,8 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
           pin,
           players: room.players,
           currentTurnIndex: room.currentPlayer ?? 0,
-          status: room.status
+          status: room.status,
+          deckIds: room.deckIds
         })
       })
     })

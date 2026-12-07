@@ -17,6 +17,9 @@
     return ''
   })
 
+  // Decks the teacher picked; the card page draws from these
+  const deckIds = useState<string[]>('deckIds', () => [])
+
   const players = ref<Player[]>([])
   const currentTurnIndex = ref(0)
 
@@ -178,7 +181,12 @@
     socket.off('connect', syncGameState)
   })
 
-  function handleGameState(data: { players: Player[]; currentTurnIndex: number }) {
+  function handleGameState(data: {
+    players: Player[]
+    currentTurnIndex: number
+    deckIds: string[]
+  }) {
+    deckIds.value = data.deckIds
     players.value = data.players
     currentTurnIndex.value = data.currentTurnIndex
   }
