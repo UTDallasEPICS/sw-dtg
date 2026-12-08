@@ -10,6 +10,7 @@ export interface Player {
 export interface GameRoom {
   pin: string
   hostSocketId: string | null
+  hostToken?: string
   createdAt: number
   status: 'LOBBY' | 'PLAYING' | 'FINISHED'
   players: Player[] // <-- Make sure this is Player[], NOT string[]

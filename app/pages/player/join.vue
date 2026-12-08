@@ -1,6 +1,8 @@
 <script setup lang="ts">
   interface JoinResponse {
     pin: string
+    gameStarted?: boolean
+    status?: string
     player: {
       id: string
       name: string
@@ -118,19 +120,31 @@
     isSubmitting.value = true
 
     try {
+      const trimmedName = name.value.trim()
       const result = await $fetch<JoinResponse>(`/api/rooms/${pin.value.trim()}/players`, {
         method: 'POST',
-        body: { name: name.value.trim() },
+        body: { name: trimmedName },
       })
 
-      // Navigate to student lobby passing the PIN and student name
-      await navigateTo({
-        path: '/lobby/student',
-        query: {
-          pin: result.pin,
-          name: name.value.trim(),
-        },
-      })
+      if (result.gameStarted) {
+        sessionStorage.setItem(`player_name_${result.pin}`, trimmedName)
+        await navigateTo({
+          path: '/gamepage',
+          query: {
+            pin: result.pin,
+            name: trimmedName,
+          },
+        })
+      } else {
+        // Navigate to student lobby passing the PIN and student name
+        await navigateTo({
+          path: '/lobby/student',
+          query: {
+            pin: result.pin,
+            name: trimmedName,
+          },
+        })
+      }
     } catch (error) {
       serverError.value = getServerErrorMessage(error)
     } finally {

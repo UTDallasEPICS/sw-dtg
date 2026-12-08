@@ -63,10 +63,10 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  if (room.status !== 'LOBBY') {
+  if (room.status === 'FINISHED') {
     throw createError({
       statusCode: 409,
-      statusMessage: 'This game has already started or ended',
+      statusMessage: 'This game has already ended',
       data: { code: 'ROOM_CLOSED' },
     })
   }
@@ -104,5 +104,7 @@ export default defineEventHandler(async (event) => {
     pin: room.pin,
     player: newPlayer,
     players: [...room.players],
+    gameStarted: room.status === 'PLAYING',
+    status: room.status,
   }
 })

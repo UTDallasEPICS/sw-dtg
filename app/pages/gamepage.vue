@@ -20,6 +20,7 @@
 
   const players = ref<Player[]>([])
   const currentTurnIndex = ref(0)
+  const isHost = ref(false)
 
   const isSpinning = ref(false)
   const { selectedColor, setSpin } = useSpinState()
@@ -93,10 +94,40 @@
   }
 
   // Server updates whose turn it is
-  function handleTurnUpdate(data: { currentTurnIndex: number; activePlayer: Player }) {
+  function handleTurnUpdate(data: {
+    currentTurnIndex: number
+    activePlayer: Player | null
+    turnReset?: boolean
+  }) {
     currentTurnIndex.value = data.currentTurnIndex
-    setSpin()
-    cardClicked.value = false
+    if (data.turnReset !== false) {
+      setSpin()
+      cardClicked.value = false
+    }
+  }
+
+  function handleRosterUpdate(updatedPlayers: Player[]) {
+    players.value = updatedPlayers
+  }
+
+  function handlePlayerRemoved(data: { playerId: string; playerName: string }) {
+    const matchesMe =
+      data.playerId === socket.id ||
+      (!!playerName.value &&
+        data.playerName.toLowerCase() === playerName.value.trim().toLowerCase())
+
+    if (matchesMe) {
+      if (roomPin && typeof window !== 'undefined') {
+        sessionStorage.removeItem(`player_name_${roomPin}`)
+      }
+      alert('You have been removed from the game by the teacher.')
+      navigateTo('/player/join')
+    }
+  }
+
+  function removePlayer(playerId: string) {
+    if (!roomPin || !isHost.value) return
+    socket.emit('REMOVE_PLAYER', { pin: roomPin, playerId })
   }
 
   // Game starts
@@ -150,15 +181,23 @@
   }
 
   function syncGameState() {
+    const hostToken =
+      roomPin && typeof window !== 'undefined'
+        ? sessionStorage.getItem(`host_token_${roomPin}`) || undefined
+        : undefined
+
     socket.emit('GET_GAME_STATE', {
       pin: roomPin,
       name: playerName.value,
+      hostToken,
     })
   }
 
   onMounted(() => {
     socket.on('SPIN_RESULT', handleSpinResult)
     socket.on('TURN_UPDATE', handleTurnUpdate)
+    socket.on('ROSTER_UPDATE', handleRosterUpdate)
+    socket.on('PLAYER_REMOVED', handlePlayerRemoved)
     socket.on('GAME_STARTED', handleGameStarted)
     socket.on('SPIN_ERROR', handleSpinError)
     socket.on('ERROR', handleGenericError)
@@ -172,6 +211,8 @@
   onUnmounted(() => {
     socket.off('SPIN_RESULT', handleSpinResult)
     socket.off('TURN_UPDATE', handleTurnUpdate)
+    socket.off('ROSTER_UPDATE', handleRosterUpdate)
+    socket.off('PLAYER_REMOVED', handlePlayerRemoved)
     socket.off('GAME_STARTED', handleGameStarted)
     socket.off('SPIN_ERROR', handleSpinError)
     socket.off('ERROR', handleGenericError)
@@ -184,11 +225,15 @@
     currentTurnIndex: number
     currentColor?: SpinnerColor
     currentCard?: Card | null
+    isSpinning?: boolean
+    isHost?: boolean
   }) {
     setSpin(data.currentColor, data.currentCard)
     if (!data.currentColor) cardClicked.value = false
     players.value = data.players
     currentTurnIndex.value = data.currentTurnIndex
+    isSpinning.value = !!data.isSpinning
+    isHost.value = !!data.isHost
   }
 </script>
 
@@ -201,13 +246,9 @@
       <div>
         <h2 v-if="isMyTurn">It's your turn!</h2>
         <h2 v-else>It's {{ currentPlayer.name }}'s turn!</h2>
-        <p v-if="isMyTurn">
-          Spin the wheel!
-        </p>
+        <p v-if="isMyTurn">Spin the wheel!</p>
 
-        <p v-else>
-          Waiting for your turn...
-        </p>
+        <p v-else>Waiting for your turn...</p>
       </div>
     </div>
 
@@ -269,6 +310,28 @@
     >
       End Turn!
     </button>
+
+    <section v-if="isHost && players.length > 0" class="host-roster">
+      <h3>Players</h3>
+      <ul class="host-roster-list">
+        <li
+          v-for="(player, idx) in players"
+          :key="player.id"
+          class="host-roster-item"
+          :class="{ active: idx === currentTurnIndex }"
+        >
+          <span>{{ player.name }}</span>
+          <button
+            type="button"
+            class="host-remove-btn"
+            :aria-label="`Remove ${player.name}`"
+            @click="removePlayer(player.id)"
+          >
+            ×
+          </button>
+        </li>
+      </ul>
+    </section>
   </div>
 </template>
 
@@ -407,28 +470,91 @@
     background-color: #eeeeee;
   }
 
-/* Turn banner */
+  /* Turn banner */
 
-.turn-banner {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 16px 12px;
-  margin-bottom: 22px;
+  .turn-banner {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 16px 12px;
+    margin-bottom: 22px;
 
-  background-color: #ffffff;
-  border: 2px solid #222;
-  border-radius: 18px;
+    background-color: #ffffff;
+    border: 2px solid #222;
+    border-radius: 18px;
 
-  box-shadow: 5px 4px 0px #222;
+    box-shadow: 5px 4px 0px #222;
 
-  text-align: center;
-}
+    text-align: center;
+  }
 
-.turn-banner h2 {
-  font-size: 20px;
-  font-weight: 900;
-  margin: 0;
-  color: #222;
-  letter-spacing: 0.5px;
-}
+  .turn-banner h2 {
+    font-size: 20px;
+    font-weight: 900;
+    margin: 0;
+    color: #222;
+    letter-spacing: 0.5px;
+  }
+
+  .host-roster {
+    margin-top: 20px;
+    padding: 12px;
+    background-color: #ffffff;
+    border: 2px solid #222;
+    border-radius: 16px;
+    box-shadow: 5px 4px 0px #222;
+    text-align: left;
+  }
+
+  .host-roster h3 {
+    margin: 0 0 8px 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: #222;
+  }
+
+  .host-roster-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .host-roster-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border-radius: 9999px;
+    background-color: #f7f7f7;
+    font-size: 14px;
+    font-weight: 600;
+    color: #222;
+  }
+
+  .host-roster-item.active {
+    background-color: #efeeff;
+    color: #5b57c5;
+  }
+
+  .host-remove-btn {
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 50%;
+    background-color: #ffffff;
+    color: #7b78d4;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+
+  .host-remove-btn:hover {
+    background-color: #e52e32;
+    color: #ffffff;
+  }
 </style>
