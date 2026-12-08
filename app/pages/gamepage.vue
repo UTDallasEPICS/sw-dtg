@@ -208,13 +208,14 @@
         </div>
       </div>
 
-      <div class="spin-card">
-        <div class="spin-text">Spin</div>
+      <div class="spin-area">
+        <div class="spin-card">
+          <div class="spin-text">Spin</div>
 
-        <div class="wheel-container">
-          <div class="pointer" aria-hidden="true"></div>
+          <div class="wheel-container">
+            <div class="pointer" aria-hidden="true"></div>
 
-          <!-- <button
+            <!-- <button
           type="button"
           class="wheel"
           aria-label="Spin the wheel"
@@ -225,16 +226,17 @@
           }"
           @click="spin"
         ></button> -->
-          <button
-            type="button"
-            class="wheel"
-            :disabled="!isMyTurn || isSpinning || selectedColor !== null"
-            :style="{
-              transform: `rotate(${rotation}deg)`,
-              transitionDuration: `${spinDuration}ms`,
-            }"
-            @click="spin"
-          ></button>
+            <button
+              type="button"
+              class="wheel"
+              :disabled="!isMyTurn || isSpinning || selectedColor !== null"
+              :style="{
+                transform: `rotate(${rotation}deg)`,
+                transitionDuration: `${spinDuration}ms`,
+              }"
+              @click="spin"
+            ></button>
+          </div>
         </div>
       </div>
 
@@ -247,7 +249,9 @@
     >
       Deck!
     </button> -->
-      <p v-if="selectedColor">Selected color is: {{ selectedColor }}</p>
+      <p class="selected-color">
+        <template v-if="selectedColor">Selected color is: {{ selectedColor }}</template>
+      </p>
 
       <button
         v-if="!cardClicked"
@@ -271,46 +275,63 @@
 </template>
 
 <style scoped>
-  /* Full-screen page container, matching the other pages */
+  /* Exactly one screen tall: the spinner takes whatever height is left */
   .game-container {
-    width: 100vw;
-    min-height: 100vh;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
     background-color: #fffbd6;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 3.5rem 1.5rem 3rem 1.5rem;
+    padding: 3.25rem 1.5rem clamp(1rem, 3dvh, 2rem) 1.5rem;
     box-sizing: border-box;
     font-family: Arial, sans-serif;
   }
 
   /* Centered content column */
   .game {
+    /* One width cap shared by the banner, the spin card and the deck button */
+    --item-max: 280px;
     width: 100%;
     max-width: 320px;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     text-align: center;
   }
 
-  @media (min-width: 768px) {
-    .game-container {
-      padding: 4.5rem 2rem 4rem 2rem;
-    }
-
-    .game {
-      max-width: 400px;
-    }
-  }
-
   h1 {
-    font-size: 30px;
-    margin: 0 0 25px 0;
+    font-size: clamp(1.75rem, 9vw, 2.35rem);
+    line-height: 1.2;
+    margin: 0 0 clamp(8px, 3dvh, 25px) 0;
   }
 
-  /* White card */
+  /*
+   * Takes the column's leftover height. The card inside is as large as fits
+   * both its width and its height (the card is about 1.27 times as tall as
+   * it is wide), up to a cap.
+   */
+  .spin-area {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: calc(var(--item-max) * 1.27 + 8px);
+    width: 100%;
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: clamp(8px, 2dvh, 20px);
+  }
+
+  /* White card; everything inside is sized in % of its width (cqi) */
   .spin-card {
-    width: 170px;
-    height: 280px;
-    margin: 0 auto 20px auto;
+    width: min(var(--item-max), calc(100cqw - 8px), calc((100cqh - 6px) / 1.27));
+    container-type: inline-size;
+    padding-bottom: 8cqi;
 
     background-color: white;
     border-radius: 18px;
@@ -323,17 +344,18 @@
   }
 
   .spin-text {
-    font-size: 55px;
+    font-size: 22cqi;
+    line-height: 1.15;
     font-weight: bold;
-    margin-top: 15px;
-    margin-bottom: 5px;
+    margin-top: 5cqi;
+    margin-bottom: 2cqi;
   }
 
   /* Wheel + pointer */
   .wheel-container {
     position: relative;
-    width: 145px;
-    height: 145px;
+    width: 85cqi;
+    aspect-ratio: 1;
     cursor: pointer;
   }
 
@@ -362,20 +384,19 @@
     cursor: not-allowed;
     opacity: 0.7;
   }
-  /* Pointer */
+  /* Pointer: sized in % of the wheel so it scales with it */
   .pointer {
     position: absolute;
-    top: -8px;
+    top: -5.5%;
     left: 50%;
     transform: translateX(-50%);
     z-index: 2;
     pointer-events: none;
 
-    width: 0;
-    height: 0;
-    border-left: 9px solid transparent;
-    border-right: 9px solid transparent;
-    border-top: 16px solid black;
+    width: 12.5%;
+    height: 11%;
+    background: black;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
   }
 
   /* spinning
@@ -395,8 +416,10 @@
 
   /* Deck button */
   .deck-button {
-    width: 210px;
-    height: 115px;
+    width: 100%;
+    max-width: var(--item-max);
+    height: clamp(3.5rem, 11dvh, 115px);
+    flex-shrink: 0;
 
     border: none;
     border-radius: 25px;
@@ -417,9 +440,10 @@
 
   .turn-banner {
     width: 100%;
+    max-width: var(--item-max);
     box-sizing: border-box;
-    padding: 16px 12px;
-    margin-bottom: 22px;
+    padding: clamp(8px, 2dvh, 16px) 12px;
+    margin-bottom: clamp(10px, 2.5dvh, 22px);
 
     background-color: #ffffff;
     border: 2px solid #222;
@@ -430,11 +454,36 @@
     text-align: center;
   }
 
+  .selected-color {
+    min-height: 1.5em;
+    margin: 0 0 clamp(6px, 1.5dvh, 12px) 0;
+  }
+
   .turn-banner h2 {
     font-size: 20px;
     font-weight: 900;
     margin: 0;
     color: #222;
     letter-spacing: 0.5px;
+  }
+
+  @media (min-width: 768px) {
+    .game-container {
+      padding: 4rem 2rem clamp(1rem, 4dvh, 3rem) 2rem;
+    }
+
+    .game {
+      --item-max: 340px;
+      max-width: 480px;
+    }
+
+    h1 {
+      font-size: 3rem;
+    }
+
+    .deck-button {
+      height: clamp(3.5rem, 12dvh, 130px);
+      font-size: 34px;
+    }
   }
 </style>
