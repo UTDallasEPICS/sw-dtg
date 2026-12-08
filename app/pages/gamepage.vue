@@ -193,31 +193,28 @@
 </script>
 
 <template>
-  <div class="game">
+  <main class="game-container">
     <HomeButton confirm-message="Leave the game?" />
-    <h1>Stronger Twister</h1>
-    <div v-if="currentPlayer" class="turn-banner">
-      <div class="turn-icon"></div>
-      <div>
-        <h2 v-if="isMyTurn">It's your turn!</h2>
-        <h2 v-else>It's {{ currentPlayer.name }}'s turn!</h2>
-        <p v-if="isMyTurn">
-          Spin the wheel!
-        </p>
+    <div class="game">
+      <h1>Stronger Twister</h1>
+      <div v-if="currentPlayer" class="turn-banner">
+        <div class="turn-icon"></div>
+        <div>
+          <h2 v-if="isMyTurn">It's your turn!</h2>
+          <h2 v-else>It's {{ currentPlayer.name }}'s turn!</h2>
+          <p v-if="isMyTurn">Spin the wheel!</p>
 
-        <p v-else>
-          Waiting for your turn...
-        </p>
+          <p v-else>Waiting for your turn...</p>
+        </div>
       </div>
-    </div>
 
-    <div class="spin-card">
-      <div class="spin-text">Spin</div>
+      <div class="spin-card">
+        <div class="spin-text">Spin</div>
 
-      <div class="wheel-container">
-        <div class="pointer" aria-hidden="true"></div>
+        <div class="wheel-container">
+          <div class="pointer" aria-hidden="true"></div>
 
-        <!-- <button
+          <!-- <button
           type="button"
           class="wheel"
           aria-label="Spin the wheel"
@@ -228,20 +225,20 @@
           }"
           @click="spin"
         ></button> -->
-        <button
-          type="button"
-          class="wheel"
-          :disabled="!isMyTurn || isSpinning || selectedColor !== null"
-          :style="{
-            transform: `rotate(${rotation}deg)`,
-            transitionDuration: `${spinDuration}ms`,
-          }"
-          @click="spin"
-        ></button>
+          <button
+            type="button"
+            class="wheel"
+            :disabled="!isMyTurn || isSpinning || selectedColor !== null"
+            :style="{
+              transform: `rotate(${rotation}deg)`,
+              transitionDuration: `${spinDuration}ms`,
+            }"
+            @click="spin"
+          ></button>
+        </div>
       </div>
-    </div>
 
-    <!-- <p v-if="selectedColor">Selected color: {{ selectedColor }}</p>
+      <!-- <p v-if="selectedColor">Selected color: {{ selectedColor }}</p>
 
     <button
       class="deck-button"
@@ -250,42 +247,58 @@
     >
       Deck!
     </button> -->
-    <p v-if="selectedColor">Selected color is: {{ selectedColor }}</p>
+      <p v-if="selectedColor">Selected color is: {{ selectedColor }}</p>
 
-    <button
-      v-if="!cardClicked"
-      class="deck-button"
-      :disabled="!isMyTurn || isSpinning || !selectedColor"
-      @click="handleDeckClick"
-    >
-      Deck!
-    </button>
+      <button
+        v-if="!cardClicked"
+        class="deck-button"
+        :disabled="!isMyTurn || isSpinning || !selectedColor"
+        @click="handleDeckClick"
+      >
+        Deck!
+      </button>
 
-    <button
-      v-else
-      class="deck-button"
-      :disabled="!isMyTurn || isSpinning || !selectedColor"
-      @click="endTurn"
-    >
-      End Turn!
-    </button>
-  </div>
+      <button
+        v-else
+        class="deck-button"
+        :disabled="!isMyTurn || isSpinning || !selectedColor"
+        @click="endTurn"
+      >
+        End Turn!
+      </button>
+    </div>
+  </main>
 </template>
 
-<style>
-  body {
-    margin: 0;
-    background-color: #f2f2f2;
+<style scoped>
+  /* Full-screen page container, matching the other pages */
+  .game-container {
+    width: 100vw;
+    min-height: 100vh;
+    background-color: #fffbd6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3.5rem 1.5rem 3rem 1.5rem;
+    box-sizing: border-box;
     font-family: Arial, sans-serif;
   }
 
+  /* Centered content column */
   .game {
-    width: 300px;
-    margin: 30px auto;
-    padding: 10px;
-    background-color: #fffbd6;
-    border-radius: 20px;
+    width: 100%;
+    max-width: 320px;
     text-align: center;
+  }
+
+  @media (min-width: 768px) {
+    .game-container {
+      padding: 4.5rem 2rem 4rem 2rem;
+    }
+
+    .game {
+      max-width: 400px;
+    }
   }
 
   h1 {
@@ -316,11 +329,12 @@
     margin-bottom: 5px;
   }
 
-  /* Pointer */
+  /* Wheel + pointer */
   .wheel-container {
     position: relative;
     width: 145px;
     height: 145px;
+    cursor: pointer;
   }
 
   /* Color wheel */
@@ -379,14 +393,6 @@
     }
   } */
 
-  /* Pointer */
-  .wheel-container {
-    position: relative;
-    width: 145px;
-    height: 145px;
-    cursor: pointer;
-  }
-
   /* Deck button */
   .deck-button {
     width: 210px;
@@ -407,28 +413,28 @@
     background-color: #eeeeee;
   }
 
-/* Turn banner */
+  /* Turn banner */
 
-.turn-banner {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 16px 12px;
-  margin-bottom: 22px;
+  .turn-banner {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 16px 12px;
+    margin-bottom: 22px;
 
-  background-color: #ffffff;
-  border: 2px solid #222;
-  border-radius: 18px;
+    background-color: #ffffff;
+    border: 2px solid #222;
+    border-radius: 18px;
 
-  box-shadow: 5px 4px 0px #222;
+    box-shadow: 5px 4px 0px #222;
 
-  text-align: center;
-}
+    text-align: center;
+  }
 
-.turn-banner h2 {
-  font-size: 20px;
-  font-weight: 900;
-  margin: 0;
-  color: #222;
-  letter-spacing: 0.5px;
-}
+  .turn-banner h2 {
+    font-size: 20px;
+    font-weight: 900;
+    margin: 0;
+    color: #222;
+    letter-spacing: 0.5px;
+  }
 </style>

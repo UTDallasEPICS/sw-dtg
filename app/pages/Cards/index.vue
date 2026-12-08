@@ -118,7 +118,7 @@ ask the server for this turn's card, so a reload shows the same one
     align-items: center;
     justify-content: center;
     min-height: 100vh;
-    background-color: fffbd6;
+    background-color: #fffbd6;
   }
   .card-wrapper {
     position: relative;
