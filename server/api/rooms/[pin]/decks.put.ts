@@ -16,7 +16,11 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 409, statusMessage: 'Decks can only be chosen during setup' })
   }
 
-  const body = await readBody<{ deckIds?: unknown }>(event).catch(() => null)
+  const body = await readBody<{
+    deckIds?: unknown
+    teacherParticipates?: unknown
+    teacherName?: unknown
+  }>(event).catch(() => null)
   const deckIds = body?.deckIds
 
   if (!isValidDeckSelection(deckIds)) {
@@ -25,5 +29,33 @@ export default defineEventHandler(async (event) => {
 
   room.deckIds = [...new Set(deckIds)]
 
-  return { deckIds: room.deckIds }
+  const teacherParticipates = body?.teacherParticipates === true
+  const rawName = typeof body?.teacherName === 'string' ? body.teacherName.trim().slice(0, 30) : ''
+  const teacherName = rawName || 'Teacher'
+
+  room.teacherParticipates = teacherParticipates
+  room.teacherName = teacherName
+
+  // Keep the teacher first in the queue when participation is enabled
+  const existingTeacherIdx = room.players.findIndex((p) => p.isTeacher)
+  if (teacherParticipates) {
+    if (existingTeacherIdx === -1) {
+      room.players.unshift({
+        id: room.hostSocketId ?? 'teacher-pending',
+        name: teacherName,
+        cardsRead: 0,
+        isTeacher: true,
+      })
+    } else {
+      room.players[existingTeacherIdx]!.name = teacherName
+    }
+  } else if (existingTeacherIdx !== -1) {
+    room.players.splice(existingTeacherIdx, 1)
+  }
+
+  return {
+    deckIds: room.deckIds,
+    teacherParticipates: room.teacherParticipates,
+    teacherName: room.teacherName,
+  }
 })

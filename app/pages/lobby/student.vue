@@ -26,6 +26,32 @@
     })
   }
 
+  function handleRosterUpdate(updatedPlayers: Player[]) {
+    players.value = updatedPlayers
+  }
+
+  function handleGameStarted() {
+    sessionStorage.setItem(`player_name_${pin.value}`, nickname.value)
+    navigateTo({
+      path: '/gamepage',
+      query: {
+        pin: pin.value,
+        name: nickname.value,
+      },
+    })
+  }
+
+  function handlePlayerRemoved(data: { playerId: string; playerName: string }) {
+    if (
+      data.playerId === $socket.id ||
+      data.playerName.toLowerCase() === nickname.value.trim().toLowerCase()
+    ) {
+      sessionStorage.removeItem(`player_name_${pin.value}`)
+      alert('You have been removed from the game by the teacher.')
+      navigateTo('/player/join')
+    }
+  }
+
   onMounted(() => {
     // If student arrived without PIN or name, redirect to join page
     if (!pin.value || !nickname.value) {
@@ -40,21 +66,13 @@
     $socket.on('connect', setupSocket)
 
     // Real-time roster updates as classmates join/leave
-    $socket.on('ROSTER_UPDATE', (updatedPlayers: Player[]) => {
-      players.value = updatedPlayers
-    })
+    $socket.on('ROSTER_UPDATE', handleRosterUpdate)
 
     // Navigate to active game when teacher starts session
-    $socket.on('GAME_STARTED', () => {
-      sessionStorage.setItem(`player_name_${pin.value}`, nickname.value)
-      navigateTo({
-        path: '/gamepage',
-        query: {
-          pin: pin.value,
-          name: nickname.value,
-        },
-      })
-    })
+    $socket.on('GAME_STARTED', handleGameStarted)
+
+    // Redirect out if the teacher removes this student from the lobby
+    $socket.on('PLAYER_REMOVED', handlePlayerRemoved)
   })
 
   // Clean up listeners on unmount. Leaving also tells the server, so a student
@@ -63,8 +81,9 @@
   onUnmounted(() => {
     if (pin.value) $socket.emit('LEAVE_ROOM', { pin: pin.value.trim() })
     $socket.off('connect', setupSocket)
-    $socket.off('ROSTER_UPDATE')
-    $socket.off('GAME_STARTED')
+    $socket.off('ROSTER_UPDATE', handleRosterUpdate)
+    $socket.off('GAME_STARTED', handleGameStarted)
+    $socket.off('PLAYER_REMOVED', handlePlayerRemoved)
   })
 </script>
 

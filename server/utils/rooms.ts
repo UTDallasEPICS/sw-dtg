@@ -5,11 +5,15 @@ export interface Player {
   id: string
   name: string
   cardsRead: number
+  isTeacher?: boolean
 }
 
 export interface GameRoom {
   pin: string
   hostSocketId: string | null
+  hostToken?: string
+  teacherParticipates?: boolean
+  teacherName?: string
   createdAt: number
   status: 'LOBBY' | 'PLAYING' | 'FINISHED'
   players: Player[] // <-- Make sure this is Player[], NOT string[]

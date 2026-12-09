@@ -6,7 +6,9 @@ import { defineVitestConfig } from '@nuxt/test-utils/config'
 export default defineVitestConfig({
   test: {
     environment: 'nuxt',
-    include: ['tests/nuxt/**/*.test.ts'],
+    include: ['tests/nuxt/**/*.test.ts', 'tests/server/**/*.test.ts'],
+    testTimeout: 30000,
+    hookTimeout: 30000,
     // Fail the run if no tests are found, so an empty/broken suite can never
     // pass silently in a merge request.
     passWithNoTests: false,

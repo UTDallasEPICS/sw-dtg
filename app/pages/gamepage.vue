@@ -20,6 +20,7 @@
 
   const players = ref<Player[]>([])
   const currentTurnIndex = ref(0)
+  const isHost = ref(false)
 
   const isSpinning = ref(false)
   const { selectedColor, setSpin } = useSpinState()
@@ -33,6 +34,7 @@
     id: string
     name: string
     cardsRead: number
+    isTeacher?: boolean
   }
 
   // Get your existing Socket.IO client
@@ -93,10 +95,48 @@
   }
 
   // Server updates whose turn it is
-  function handleTurnUpdate(data: { currentTurnIndex: number; activePlayer: Player }) {
+  function handleTurnUpdate(data: {
+    currentTurnIndex: number
+    activePlayer: Player | null
+    turnReset?: boolean
+  }) {
     currentTurnIndex.value = data.currentTurnIndex
-    setSpin()
-    cardClicked.value = false
+    if (data.turnReset !== false) {
+      setSpin()
+      cardClicked.value = false
+      isSpinning.value = false
+    }
+  }
+
+  function handleRosterUpdate(updatedPlayers: Player[]) {
+    players.value = updatedPlayers
+  }
+
+  function handlePlayerRemoved(data: { playerId: string; playerName: string }) {
+    const matchesMe =
+      data.playerId === socket.id ||
+      (!!playerName.value &&
+        data.playerName.toLowerCase() === playerName.value.trim().toLowerCase())
+
+    if (matchesMe) {
+      if (roomPin && typeof window !== 'undefined') {
+        sessionStorage.removeItem(`player_name_${roomPin}`)
+      }
+      setSpin()
+      cardClicked.value = false
+      alert('You have been removed from the game by the teacher.')
+      navigateTo('/player/join')
+    }
+  }
+
+  function removePlayer(playerId: string) {
+    if (!roomPin || !isHost.value) return
+    socket.emit('REMOVE_PLAYER', { pin: roomPin, playerId })
+  }
+
+  function skipTurn() {
+    if (!roomPin || !isHost.value) return
+    socket.emit('SKIP_TURN', { pin: roomPin })
   }
 
   // Game starts
@@ -150,15 +190,23 @@
   }
 
   function syncGameState() {
+    const hostToken =
+      roomPin && typeof window !== 'undefined'
+        ? sessionStorage.getItem(`host_token_${roomPin}`) || undefined
+        : undefined
+
     socket.emit('GET_GAME_STATE', {
       pin: roomPin,
       name: playerName.value,
+      hostToken,
     })
   }
 
   onMounted(() => {
     socket.on('SPIN_RESULT', handleSpinResult)
     socket.on('TURN_UPDATE', handleTurnUpdate)
+    socket.on('ROSTER_UPDATE', handleRosterUpdate)
+    socket.on('PLAYER_REMOVED', handlePlayerRemoved)
     socket.on('GAME_STARTED', handleGameStarted)
     socket.on('SPIN_ERROR', handleSpinError)
     socket.on('ERROR', handleGenericError)
@@ -172,6 +220,8 @@
   onUnmounted(() => {
     socket.off('SPIN_RESULT', handleSpinResult)
     socket.off('TURN_UPDATE', handleTurnUpdate)
+    socket.off('ROSTER_UPDATE', handleRosterUpdate)
+    socket.off('PLAYER_REMOVED', handlePlayerRemoved)
     socket.off('GAME_STARTED', handleGameStarted)
     socket.off('SPIN_ERROR', handleSpinError)
     socket.off('ERROR', handleGenericError)
@@ -184,11 +234,31 @@
     currentTurnIndex: number
     currentColor?: SpinnerColor
     currentCard?: Card | null
+    isSpinning?: boolean
+    isHost?: boolean
   }) {
+    if (!data.isHost && playerName.value) {
+      const stillInRoom = data.players.some(
+        (p) => p.name.toLowerCase() === playerName.value.trim().toLowerCase()
+      )
+      if (!stillInRoom) {
+        if (roomPin && typeof window !== 'undefined') {
+          sessionStorage.removeItem(`player_name_${roomPin}`)
+        }
+        setSpin()
+        cardClicked.value = false
+        alert('You have been removed from the game by the teacher.')
+        navigateTo('/player/join')
+        return
+      }
+    }
+
     setSpin(data.currentColor, data.currentCard)
     if (!data.currentColor) cardClicked.value = false
     players.value = data.players
     currentTurnIndex.value = data.currentTurnIndex
+    isSpinning.value = !!data.isSpinning
+    isHost.value = !!data.isHost
   }
 </script>
 
@@ -253,8 +323,12 @@
         <template v-if="selectedColor">Selected color is: {{ selectedColor }}</template>
       </p>
 
+      <button v-if="isHost && !isMyTurn && currentPlayer" class="deck-button" @click="skipTurn">
+        Skip Turn
+      </button>
+
       <button
-        v-if="!cardClicked"
+        v-else-if="!cardClicked"
         class="deck-button"
         :disabled="!isMyTurn || isSpinning || !selectedColor"
         @click="handleDeckClick"
@@ -270,66 +344,85 @@
       >
         End Turn!
       </button>
+
+      <section v-if="isHost && players.length > 0" class="host-roster">
+        <h3>Players</h3>
+        <ul class="host-roster-list">
+          <li
+            v-for="(player, idx) in players"
+            :key="player.id"
+            class="host-roster-item"
+            :class="{ active: idx === currentTurnIndex }"
+          >
+            <span>{{ player.name }}</span>
+            <button
+              v-if="!player.isTeacher"
+              type="button"
+              class="host-remove-btn"
+              :aria-label="`Remove ${player.name}`"
+              @click="removePlayer(player.id)"
+            >
+              ×
+            </button>
+          </li>
+        </ul>
+      </section>
     </div>
   </main>
 </template>
 
 <style scoped>
-  /* Exactly one screen tall: the spinner takes whatever height is left */
+  /* Full-screen background; grows naturally when host roster is visible */
   .game-container {
     width: 100%;
-    height: 100vh;
-    height: 100dvh;
+    min-height: 100vh;
+    min-height: 100dvh;
     background-color: #fffbd6;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 3.25rem 1.5rem clamp(1rem, 3dvh, 2rem) 1.5rem;
+    padding: 3.5rem 1rem 2rem 1rem;
     box-sizing: border-box;
+    overflow-x: hidden;
     font-family: Arial, sans-serif;
   }
 
   /* Centered content column */
   .game {
-    /* One width cap shared by the banner, the spin card and the deck button */
-    --item-max: 280px;
+    /* One width cap shared by the banner, the spin card, the deck button, and the roster */
+    --item-max: min(100%, 300px);
     width: 100%;
-    max-width: 320px;
-    flex: 1;
-    min-height: 0;
+    max-width: 340px;
+    margin: auto 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     text-align: center;
   }
 
   h1 {
-    font-size: clamp(1.75rem, 9vw, 2.35rem);
+    font-size: clamp(1.75rem, 8vw, 2.5rem);
     line-height: 1.2;
-    margin: 0 0 clamp(8px, 3dvh, 25px) 0;
+    margin: 0 0 clamp(10px, 2.5dvh, 22px) 0;
   }
 
   /*
-   * Takes the column's leftover height. The card inside is as large as fits
-   * both its width and its height (the card is about 1.27 times as tall as
-   * it is wide), up to a cap.
+   * Keeps a comfortable minimum height so adding the host roster never squishes
+   * the wheel, while still scaling smoothly on larger screens.
    */
   .spin-area {
-    flex: 1 1 0;
-    min-height: 0;
-    max-height: calc(var(--item-max) * 1.27 + 8px);
     width: 100%;
+    height: clamp(230px, 40dvh, 360px);
     container-type: size;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: clamp(8px, 2dvh, 20px);
+    margin-bottom: clamp(10px, 2dvh, 20px);
   }
 
   /* White card; everything inside is sized in % of its width (cqi) */
   .spin-card {
-    width: min(var(--item-max), calc(100cqw - 8px), calc((100cqh - 6px) / 1.27));
+    width: min(var(--item-max), calc(100cqw - 8px), calc((100cqh - 8px) / 1.32));
     container-type: inline-size;
     padding-bottom: 8cqi;
 
@@ -344,11 +437,11 @@
   }
 
   .spin-text {
-    font-size: 22cqi;
+    font-size: 20cqi;
     line-height: 1.15;
     font-weight: bold;
     margin-top: 5cqi;
-    margin-bottom: 2cqi;
+    margin-bottom: 6cqi;
   }
 
   /* Wheel + pointer */
@@ -467,13 +560,79 @@
     letter-spacing: 0.5px;
   }
 
+  .host-roster {
+    width: 100%;
+    max-width: var(--item-max);
+    box-sizing: border-box;
+    margin-top: 20px;
+    padding: 12px;
+    background-color: #ffffff;
+    border: 2px solid #222;
+    border-radius: 16px;
+    box-shadow: 5px 4px 0px #222;
+    text-align: left;
+  }
+
+  .host-roster h3 {
+    margin: 0 0 8px 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: #222;
+  }
+
+  .host-roster-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .host-roster-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border-radius: 9999px;
+    background-color: #f7f7f7;
+    font-size: 14px;
+    font-weight: 600;
+    color: #222;
+  }
+
+  .host-roster-item.active {
+    background-color: #efeeff;
+    color: #5b57c5;
+  }
+
+  .host-remove-btn {
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 50%;
+    background-color: #ffffff;
+    color: #7b78d4;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+
+  .host-remove-btn:hover {
+    background-color: #e52e32;
+    color: #ffffff;
+  }
+
   @media (min-width: 768px) {
     .game-container {
-      padding: 4rem 2rem clamp(1rem, 4dvh, 3rem) 2rem;
+      padding: 4rem 2rem 3rem 2rem;
     }
 
     .game {
-      --item-max: 340px;
+      --item-max: 360px;
       max-width: 480px;
     }
 
@@ -481,9 +640,13 @@
       font-size: 3rem;
     }
 
+    .spin-area {
+      height: clamp(280px, 44dvh, 440px);
+    }
+
     .deck-button {
-      height: clamp(3.5rem, 12dvh, 130px);
-      font-size: 34px;
+      height: clamp(3.5rem, 11dvh, 110px);
+      font-size: 32px;
     }
   }
 </style>

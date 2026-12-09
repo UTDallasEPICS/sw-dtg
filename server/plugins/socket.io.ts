@@ -27,13 +27,24 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
 
     server.io = io
 
+    const bindTeacherSocket = (room: GameRoom, socketId: string) => {
+      if (!room.teacherParticipates) return
+      const teacher = room.players.find((p) => p.isTeacher)
+      if (teacher) {
+        teacher.id = socketId
+      }
+    }
+
     io.on('connection', (socket) => {
       // 1. Host registration
       socket.on('REGISTER_HOST', ({ pin }) => {
         const room = activeRooms.get(pin)
         if (!room) return
         room.hostSocketId = socket.id
+        room.hostToken ??= crypto.randomUUID()
+        bindTeacherSocket(room, socket.id)
         socket.join(pin)
+        socket.emit('HOST_REGISTERED', { hostToken: room.hostToken })
         socket.emit('ROSTER_UPDATE', room.players)
       })
 
@@ -47,9 +58,9 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
           return
         }
 
-        // If game is already started, don't allow new joins
-        if (room.status !== 'LOBBY') {
-          socket.emit('JOIN_ERROR', { message: 'Game is already in progress.' })
+        // If game has ended, don't allow new joins
+        if (room.status === 'FINISHED') {
+          socket.emit('JOIN_ERROR', { message: 'Game has already ended.' })
           return
         }
 
@@ -91,6 +102,16 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
 
         // Broadcast updated Player[] array to host projector and all connected room sockets
         io.to(pin).emit('ROSTER_UPDATE', room.players)
+
+        // If the game already started (e.g., student refreshed /lobby/student), send them straight to the game
+        if (room.status === 'PLAYING') {
+          socket.emit('GAME_STARTED', {
+            pin,
+            players: room.players,
+            currentTurnIndex: room.currentPlayer ?? 0,
+            activePlayer: room.players[room.currentPlayer ?? 0] ?? null,
+          })
+        }
       })
 
       // 3. Start game (only authorized host can trigger)
@@ -202,7 +223,7 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
         if (!room || room.status !== 'LOBBY') return
 
         socket.leave(pin)
-        const index = room.players.findIndex((p) => p.id === socket.id)
+        const index = room.players.findIndex((p) => p.id === socket.id && !p.isTeacher)
         if (index === -1) return
         room.players.splice(index, 1)
         io.to(pin).emit('ROSTER_UPDATE', room.players)
@@ -211,9 +232,9 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
       // 4. Socket disconnection cleanup
       socket.on('disconnect', () => {
         for (const [pin, room] of activeRooms.entries()) {
-          // If in lobby, remove player from list
+          // If in lobby, remove student player from list (preserve participating teacher)
           if (room.status === 'LOBBY') {
-            const index = room.players.findIndex((p) => p.id === socket.id)
+            const index = room.players.findIndex((p) => p.id === socket.id && !p.isTeacher)
             if (index !== -1) {
               room.players.splice(index, 1)
               io.to(pin).emit('ROSTER_UPDATE', room.players)
@@ -269,11 +290,42 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
         })
       })
 
-      socket.on('RECONNECT_PLAYER', ({ pin, name }: { pin: string; name?: string }) => {
+      // 5b. Host skips the active student's turn
+      socket.on('SKIP_TURN', ({ pin }: { pin: string }) => {
+        const room = activeRooms.get(pin)
+
+        if (!room || room.status !== 'PLAYING' || room.players.length === 0) {
+          return
+        }
+
+        if (room.hostSocketId !== socket.id) {
+          socket.emit('ERROR', { message: 'Only the host can skip turns.' })
+          return
+        }
+
+        room.currentPlayer = ((room.currentPlayer ?? 0) + 1) % room.players.length
+        room.hasSpunThisTurn = false
+        room.isSpinning = false
+        delete room.currentColor
+        delete room.currentCard
+
+        io.to(pin).emit('TURN_UPDATE', {
+          currentTurnIndex: room.currentPlayer,
+          activePlayer: room.players[room.currentPlayer] ?? null,
+          turnReset: true,
+        })
+      })
+
+      socket.on('RECONNECT_PLAYER', ({ pin, name, hostToken }: { pin: string; name?: string; hostToken?: string }) => {
         const room = activeRooms.get(pin)
         if (!room) return
 
         socket.join(pin)
+
+        if (hostToken && room.hostToken && hostToken === room.hostToken) {
+          room.hostSocketId = socket.id
+          bindTeacherSocket(room, socket.id)
+        }
 
         if (name) {
           const player = room.players.find(
@@ -281,6 +333,7 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
           )
           if (player) {
             player.id = socket.id
+            io.to(pin).emit('ROSTER_UPDATE', room.players)
           }
         }
 
@@ -288,13 +341,17 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
           pin,
           players: room.players,
           currentTurnIndex: room.currentPlayer ?? 0,
+          activePlayer: room.players[room.currentPlayer ?? 0] ?? null,
           status: room.status,
+          hasSpunThisTurn: !!room.hasSpunThisTurn,
+          isSpinning: !!room.isSpinning,
           currentColor: room.currentColor,
-          currentCard: room.currentCard
+          currentCard: room.currentCard,
+          isHost: room.hostSocketId === socket.id,
         })
       })
 
-      socket.on('GET_GAME_STATE', ({ pin, name }: { pin: string; name?: string }) => {
+      socket.on('GET_GAME_STATE', ({ pin, name, hostToken }: { pin: string; name?: string; hostToken?: string }) => {
         const room = activeRooms.get(pin)
 
         if (!room) {
@@ -306,12 +363,18 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
 
         socket.join(pin)
 
+        if (hostToken && room.hostToken && hostToken === room.hostToken) {
+          room.hostSocketId = socket.id
+          bindTeacherSocket(room, socket.id)
+        }
+
         if (name) {
           const player = room.players.find(
             (p) => p.name.toLowerCase() === name.trim().toLowerCase()
           )
           if (player) {
             player.id = socket.id
+            io.to(pin).emit('ROSTER_UPDATE', room.players)
           }
         }
 
@@ -319,10 +382,84 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
           pin,
           players: room.players,
           currentTurnIndex: room.currentPlayer ?? 0,
+          activePlayer: room.players[room.currentPlayer ?? 0] ?? null,
           status: room.status,
+          hasSpunThisTurn: !!room.hasSpunThisTurn,
+          isSpinning: !!room.isSpinning,
           currentColor: room.currentColor,
-          currentCard: room.currentCard
+          currentCard: room.currentCard,
+          isHost: room.hostSocketId === socket.id,
         })
+      })
+
+      // 6. Host removes a student from the room (lobby or mid-game)
+      socket.on('REMOVE_PLAYER', ({ pin, playerId }: { pin: string; playerId: string }) => {
+        const room = activeRooms.get(pin)
+        if (!room) {
+          socket.emit('ERROR', { message: 'Room not found.' })
+          return
+        }
+
+        if (room.hostSocketId !== socket.id) {
+          socket.emit('ERROR', { message: 'Only the host can remove players.' })
+          return
+        }
+
+        const idx = room.players.findIndex((p) => p.id === playerId)
+        if (idx === -1) {
+          socket.emit('ERROR', { message: 'Player not found.' })
+          return
+        }
+
+        const removedPlayer = room.players[idx]!
+        room.players.splice(idx, 1)
+
+        const prevTurnIndex = room.currentPlayer ?? 0
+        let turnChanged = false
+        let turnReset = false
+
+        if (room.status === 'PLAYING') {
+          if (room.players.length === 0) {
+            room.currentPlayer = 0
+            room.hasSpunThisTurn = false
+            room.isSpinning = false
+            delete room.currentColor
+            delete room.currentCard
+            turnChanged = true
+            turnReset = true
+          } else if (idx < prevTurnIndex) {
+            room.currentPlayer = prevTurnIndex - 1
+            turnChanged = true
+          } else if (idx === prevTurnIndex) {
+            room.currentPlayer = prevTurnIndex % room.players.length
+            room.hasSpunThisTurn = false
+            room.isSpinning = false
+            delete room.currentColor
+            delete room.currentCard
+            turnChanged = true
+            turnReset = true
+          }
+        }
+
+        io.to(pin).emit('PLAYER_REMOVED', {
+          playerId: removedPlayer.id,
+          playerName: removedPlayer.name,
+        })
+
+        const targetSocket = io.sockets.sockets.get(removedPlayer.id)
+        if (targetSocket) {
+          targetSocket.leave(pin)
+        }
+
+        io.to(pin).emit('ROSTER_UPDATE', room.players)
+
+        if (room.status === 'PLAYING' && turnChanged) {
+          io.to(pin).emit('TURN_UPDATE', {
+            currentTurnIndex: room.currentPlayer ?? 0,
+            activePlayer: room.players[room.currentPlayer ?? 0] ?? null,
+            turnReset,
+          })
+        }
       })
     })
   })

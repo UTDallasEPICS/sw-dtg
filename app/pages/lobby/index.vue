@@ -10,6 +10,7 @@
     id: string
     name: string
     cardsRead: number
+    isTeacher?: boolean
   }
 
   const route = useRoute()
@@ -21,7 +22,31 @@
     if (!pin.value) return
     $socket.emit('START_GAME', { pin: pin.value })
   }
+
+  function removePlayer(playerId: string): void {
+    if (!pin.value) return
+    $socket.emit('REMOVE_PLAYER', { pin: pin.value, playerId })
+  }
   //Talks to socket.io.ts
+
+  function registerHost(): void {
+    if (!pin.value) return
+    $socket.emit('REGISTER_HOST', { pin: pin.value })
+  }
+
+  function handleHostRegistered(data: { hostToken: string }): void {
+    if (pin.value && typeof window !== 'undefined') {
+      sessionStorage.setItem(`host_token_${pin.value}`, data.hostToken)
+    }
+  }
+
+  function handleRosterUpdate(updatedPlayers: Player[]): void {
+    players.value = updatedPlayers
+  }
+
+  function handleGameStarted(): void {
+    navigateTo(`/gamepage?pin=${pin.value}`)
+  }
 
   onMounted(() => {
     // If no PIN was forwarded via query string, redirect back to session setup
@@ -31,23 +56,23 @@
     }
 
     // 1. Tell the server this socket is the host for this specific room PIN
-    $socket.emit('REGISTER_HOST', { pin: pin.value })
+    registerHost()
+    $socket.on('connect', registerHost)
+    $socket.on('HOST_REGISTERED', handleHostRegistered)
 
     // 2. Listen for the real-time player list updates whenever players join/leave
-    $socket.on('ROSTER_UPDATE', (updatedPlayers: Player[]) => {
-      players.value = updatedPlayers
-    })
+    $socket.on('ROSTER_UPDATE', handleRosterUpdate)
 
     // 3. Listen for transition to game board once triggered and verified by backend
-    $socket.on('GAME_STARTED', () => {
-      navigateTo(`/gamepage?pin=${pin.value}`)
-    })
+    $socket.on('GAME_STARTED', handleGameStarted)
   })
 
   // Prevent memory leaks and duplicate listeners on component re-mounts
   onUnmounted(() => {
-    $socket.off('ROSTER_UPDATE')
-    $socket.off('GAME_STARTED')
+    $socket.off('connect', registerHost)
+    $socket.off('HOST_REGISTERED', handleHostRegistered)
+    $socket.off('ROSTER_UPDATE', handleRosterUpdate)
+    $socket.off('GAME_STARTED', handleGameStarted)
   })
 </script>
 
@@ -73,6 +98,15 @@
       <div v-else class="students-list">
         <div v-for="player in players" :key="player.id" class="student-pill">
           <span class="student-name">{{ player.name }}</span>
+          <button
+            v-if="!player.isTeacher"
+            type="button"
+            class="remove-btn"
+            :aria-label="`Remove ${player.name}`"
+            @click="removePlayer(player.id)"
+          >
+            ×
+          </button>
         </div>
       </div>
     </section>
@@ -171,10 +205,11 @@
 
   /* White capsule pill matching the reference design */
   .student-pill {
+    position: relative;
     width: 100%;
     background-color: #ffffff;
     border-radius: 9999px;
-    padding: 0.95rem 1.5rem;
+    padding: 0.95rem 2.75rem 0.95rem 1.5rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -182,6 +217,31 @@
     transition:
       transform 0.15s ease,
       box-shadow 0.15s ease;
+  }
+
+  .remove-btn {
+    position: absolute;
+    right: 0.85rem;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background-color: #f3f2ff;
+    color: #7b78d4;
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .remove-btn:hover {
+    background-color: #e52e32;
+    color: #ffffff;
   }
 
   .student-pill:hover {

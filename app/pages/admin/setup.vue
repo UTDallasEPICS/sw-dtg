@@ -35,6 +35,23 @@
       </div>
     </fieldset>
 
+    <!-- Teacher Participation Option -->
+    <section class="teacher-play-section">
+      <label class="deck-option">
+        <input v-model="teacherParticipates" type="checkbox" />
+        <span>Participate in game (Teacher goes first)</span>
+      </label>
+      <input
+        v-if="teacherParticipates"
+        v-model="teacherName"
+        type="text"
+        maxlength="30"
+        placeholder="Teacher"
+        aria-label="Teacher display name"
+        class="teacher-name-input"
+      />
+    </section>
+
     <!-- Action Section: Start Session Button -->
     <footer class="action-section">
       <button class="start-session-btn" :disabled="!canStart" @click="startSession">
@@ -53,6 +70,8 @@
   const errorMessage = ref('')
 
   const selectedDeckIds = ref([...DEFAULT_DECK_IDS])
+  const teacherParticipates = ref(false)
+  const teacherName = ref('Teacher')
   const isStarting = ref(false)
   const canStart = computed(
     () => !!gamePin.value && selectedDeckIds.value.length > 0 && !isStarting.value
@@ -66,7 +85,11 @@
     try {
       await $fetch(`/api/rooms/${gamePin.value}/decks`, {
         method: 'PUT',
-        body: { deckIds: selectedDeckIds.value },
+        body: {
+          deckIds: selectedDeckIds.value,
+          teacherParticipates: teacherParticipates.value,
+          teacherName: teacherName.value.trim() || 'Teacher',
+        },
       })
       await navigateTo(`/lobby?pin=${gamePin.value}`)
     } catch (err) {
@@ -245,6 +268,28 @@
     font-size: 0.95rem;
     text-align: center;
     margin-top: 1.25rem;
+  }
+
+  .teacher-play-section {
+    width: 100%;
+    max-width: 310px;
+    background: #ffffff;
+    border: 2px solid #1a1a1a;
+    border-radius: 18px;
+    padding: 0.75rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .teacher-name-input {
+    width: 100%;
+    padding: 0.45rem 0.65rem;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    color: #111111;
+    box-sizing: border-box;
   }
 
   /* ==========================================================================
