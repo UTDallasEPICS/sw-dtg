@@ -10,6 +10,7 @@
     id: string
     name: string
     cardsRead: number
+    isTeacher?: boolean
   }
 
   const route = useRoute()
@@ -98,6 +99,7 @@
         <div v-for="player in players" :key="player.id" class="student-pill">
           <span class="student-name">{{ player.name }}</span>
           <button
+            v-if="!player.isTeacher"
             type="button"
             class="remove-btn"
             :aria-label="`Remove ${player.name}`"

@@ -27,6 +27,14 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
 
     server.io = io
 
+    const bindTeacherSocket = (room: GameRoom, socketId: string) => {
+      if (!room.teacherParticipates) return
+      const teacher = room.players.find((p) => p.isTeacher)
+      if (teacher) {
+        teacher.id = socketId
+      }
+    }
+
     io.on('connection', (socket) => {
       // 1. Host registration
       socket.on('REGISTER_HOST', ({ pin }) => {
@@ -34,6 +42,7 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
         if (!room) return
         room.hostSocketId = socket.id
         room.hostToken ??= crypto.randomUUID()
+        bindTeacherSocket(room, socket.id)
         socket.join(pin)
         socket.emit('HOST_REGISTERED', { hostToken: room.hostToken })
         socket.emit('ROSTER_UPDATE', room.players)
@@ -93,6 +102,16 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
 
         // Broadcast updated Player[] array to host projector and all connected room sockets
         io.to(pin).emit('ROSTER_UPDATE', room.players)
+
+        // If the game already started (e.g., student refreshed /lobby/student), send them straight to the game
+        if (room.status === 'PLAYING') {
+          socket.emit('GAME_STARTED', {
+            pin,
+            players: room.players,
+            currentTurnIndex: room.currentPlayer ?? 0,
+            activePlayer: room.players[room.currentPlayer ?? 0] ?? null,
+          })
+        }
       })
 
       // 3. Start game (only authorized host can trigger)
@@ -204,7 +223,7 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
         if (!room || room.status !== 'LOBBY') return
 
         socket.leave(pin)
-        const index = room.players.findIndex((p) => p.id === socket.id)
+        const index = room.players.findIndex((p) => p.id === socket.id && !p.isTeacher)
         if (index === -1) return
         room.players.splice(index, 1)
         io.to(pin).emit('ROSTER_UPDATE', room.players)
@@ -213,9 +232,9 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
       // 4. Socket disconnection cleanup
       socket.on('disconnect', () => {
         for (const [pin, room] of activeRooms.entries()) {
-          // If in lobby, remove player from list
+          // If in lobby, remove student player from list (preserve participating teacher)
           if (room.status === 'LOBBY') {
-            const index = room.players.findIndex((p) => p.id === socket.id)
+            const index = room.players.findIndex((p) => p.id === socket.id && !p.isTeacher)
             if (index !== -1) {
               room.players.splice(index, 1)
               io.to(pin).emit('ROSTER_UPDATE', room.players)
@@ -271,6 +290,32 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
         })
       })
 
+      // 5b. Host skips the active student's turn
+      socket.on('SKIP_TURN', ({ pin }: { pin: string }) => {
+        const room = activeRooms.get(pin)
+
+        if (!room || room.status !== 'PLAYING' || room.players.length === 0) {
+          return
+        }
+
+        if (room.hostSocketId !== socket.id) {
+          socket.emit('ERROR', { message: 'Only the host can skip turns.' })
+          return
+        }
+
+        room.currentPlayer = ((room.currentPlayer ?? 0) + 1) % room.players.length
+        room.hasSpunThisTurn = false
+        room.isSpinning = false
+        delete room.currentColor
+        delete room.currentCard
+
+        io.to(pin).emit('TURN_UPDATE', {
+          currentTurnIndex: room.currentPlayer,
+          activePlayer: room.players[room.currentPlayer] ?? null,
+          turnReset: true,
+        })
+      })
+
       socket.on('RECONNECT_PLAYER', ({ pin, name, hostToken }: { pin: string; name?: string; hostToken?: string }) => {
         const room = activeRooms.get(pin)
         if (!room) return
@@ -279,6 +324,7 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
 
         if (hostToken && room.hostToken && hostToken === room.hostToken) {
           room.hostSocketId = socket.id
+          bindTeacherSocket(room, socket.id)
         }
 
         if (name) {
@@ -319,6 +365,7 @@ export default defineNitroPlugin((nitroApp: NitroApp) => {
 
         if (hostToken && room.hostToken && hostToken === room.hostToken) {
           room.hostSocketId = socket.id
+          bindTeacherSocket(room, socket.id)
         }
 
         if (name) {
