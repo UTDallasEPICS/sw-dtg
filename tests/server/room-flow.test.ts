@@ -100,7 +100,7 @@ class MockSocketIOServer extends EventEmitter {
 }
 
 vi.mock('socket.io', () => ({
-  Server: vi.fn().mockImplementation(() => {
+  Server: vi.fn(function () {
     const instance = new MockSocketIOServer()
     mockIoHolder.current = instance
     return instance
