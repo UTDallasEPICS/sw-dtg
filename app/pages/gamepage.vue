@@ -34,6 +34,7 @@
     id: string
     name: string
     cardsRead: number
+    isTeacher?: boolean
   }
 
   // Get your existing Socket.IO client
@@ -103,6 +104,7 @@
     if (data.turnReset !== false) {
       setSpin()
       cardClicked.value = false
+      isSpinning.value = false
     }
   }
 
@@ -120,6 +122,8 @@
       if (roomPin && typeof window !== 'undefined') {
         sessionStorage.removeItem(`player_name_${roomPin}`)
       }
+      setSpin()
+      cardClicked.value = false
       alert('You have been removed from the game by the teacher.')
       navigateTo('/player/join')
     }
@@ -128,6 +132,11 @@
   function removePlayer(playerId: string) {
     if (!roomPin || !isHost.value) return
     socket.emit('REMOVE_PLAYER', { pin: roomPin, playerId })
+  }
+
+  function skipTurn() {
+    if (!roomPin || !isHost.value) return
+    socket.emit('SKIP_TURN', { pin: roomPin })
   }
 
   // Game starts
@@ -228,6 +237,22 @@
     isSpinning?: boolean
     isHost?: boolean
   }) {
+    if (!data.isHost && playerName.value) {
+      const stillInRoom = data.players.some(
+        (p) => p.name.toLowerCase() === playerName.value.trim().toLowerCase()
+      )
+      if (!stillInRoom) {
+        if (roomPin && typeof window !== 'undefined') {
+          sessionStorage.removeItem(`player_name_${roomPin}`)
+        }
+        setSpin()
+        cardClicked.value = false
+        alert('You have been removed from the game by the teacher.')
+        navigateTo('/player/join')
+        return
+      }
+    }
+
     setSpin(data.currentColor, data.currentCard)
     if (!data.currentColor) cardClicked.value = false
     players.value = data.players
@@ -294,7 +319,15 @@
     <p v-if="selectedColor">Selected color is: {{ selectedColor }}</p>
 
     <button
-      v-if="!cardClicked"
+      v-if="isHost && !isMyTurn && currentPlayer"
+      class="deck-button"
+      @click="skipTurn"
+    >
+      Skip Turn
+    </button>
+
+    <button
+      v-else-if="!cardClicked"
       class="deck-button"
       :disabled="!isMyTurn || isSpinning || !selectedColor"
       @click="handleDeckClick"
@@ -322,6 +355,7 @@
         >
           <span>{{ player.name }}</span>
           <button
+            v-if="!player.isTeacher"
             type="button"
             class="host-remove-btn"
             :aria-label="`Remove ${player.name}`"

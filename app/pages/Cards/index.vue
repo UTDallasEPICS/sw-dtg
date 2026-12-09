@@ -42,14 +42,29 @@
 
   // Drawn by the server when the wheel was spun
   const { selectedColor, currentCard: drawnCard, setSpin } = useSpinState()
+  const cardClicked = useState('cardClicked', () => false)
+
+  const roomPin = computed(() => {
+    const pin = route.query.pin
+    return typeof pin === 'string' ? pin : pin?.[0] || ''
+  })
+
+  const playerName = computed(() => {
+    const qName = route.query.name
+    if (typeof qName === 'string' && qName) return qName
+    if (roomPin.value && typeof window !== 'undefined') {
+      return sessionStorage.getItem(`player_name_${roomPin.value}`) || ''
+    }
+    return ''
+  })
 
   function closeCard() {
     isFlipped.value = false
     return navigateTo({
       path: '/gamepage',
       query: {
-        pin: route.query.pin,
-        ...(route.query.name ? { name: route.query.name } : {}),
+        pin: roomPin.value,
+        ...(playerName.value ? { name: playerName.value } : {}),
       },
     })
   }
@@ -89,25 +104,66 @@ flips the card around(presents the answer to the question on the card)
     isFlipped.value = !isFlipped.value
   }
 
+  function kickToJoin(message = 'You have been removed from the game by the teacher.') {
+    if (roomPin.value && typeof window !== 'undefined') {
+      sessionStorage.removeItem(`player_name_${roomPin.value}`)
+    }
+    setSpin()
+    cardClicked.value = false
+    alert(message)
+    navigateTo('/player/join')
+  }
+
   /*
 ask the server for this turn's card, so a reload shows the same one
  */
   function syncGameState() {
-    socket.emit('GET_GAME_STATE', { pin: route.query.pin, name: route.query.name })
+    const hostToken =
+      roomPin.value && typeof window !== 'undefined'
+        ? sessionStorage.getItem(`host_token_${roomPin.value}`) || undefined
+        : undefined
+
+    socket.emit('GET_GAME_STATE', {
+      pin: roomPin.value,
+      name: playerName.value,
+      hostToken,
+    })
   }
 
   function handleGameState(data) {
+    if (!data.isHost && playerName.value) {
+      const stillInRoom = data.players?.some(
+        (p) => p.name.toLowerCase() === playerName.value.trim().toLowerCase()
+      )
+      if (!stillInRoom) {
+        kickToJoin()
+        return
+      }
+    }
     setSpin(data.currentColor, data.currentCard)
+  }
+
+  function handlePlayerRemoved(data) {
+    const matchesMe =
+      data.playerId === socket.id ||
+      (!!playerName.value &&
+        data.playerName.toLowerCase() === playerName.value.trim().toLowerCase())
+
+    if (matchesMe) {
+      kickToJoin()
+    }
   }
 
   onMounted(() => {
     socket.on('GAME_STATE', handleGameState)
+    socket.on('PLAYER_REMOVED', handlePlayerRemoved)
     socket.on('connect', syncGameState)
     syncGameState()
   })
 
   onUnmounted(() => {
     socket.off('GAME_STATE', handleGameState)
+    socket.off('PLAYER_REMOVED', handlePlayerRemoved)
     socket.off('connect', syncGameState)
   })
 </script>
