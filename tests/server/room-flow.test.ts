@@ -13,6 +13,7 @@ class MockServerSocket extends EventEmitter {
   id: string
   rooms = new Set<string>()
   clientEvents = new EventEmitter()
+  private eventHistory = new Map<string, unknown[]>()
 
   constructor(id: string) {
     super()
@@ -28,8 +29,19 @@ class MockServerSocket extends EventEmitter {
     this.rooms.delete(room)
   }
 
-  // Called by server code to send an event to this client
-  override emit(event: string, ...args: unknown[]): boolean {
+  // Called by server code (socket.emit / io.to(room).emit) to send an event to this client
+  override emit(event: string | symbol, ...args: unknown[]): boolean {
+    // Let EventEmitter handle its own internal lifecycle events
+    if (event === 'newListener' || event === 'removeListener') {
+      return super.emit(event, ...args)
+    }
+
+    if (typeof event === 'string') {
+      const existing = this.eventHistory.get(event) ?? []
+      existing.push(args[0])
+      this.eventHistory.set(event, existing)
+    }
+
     return this.clientEvents.emit(event, ...args)
   }
 
@@ -38,15 +50,23 @@ class MockServerSocket extends EventEmitter {
     super.emit(event, payload)
   }
 
-  onClient(event: string, cb: (data: unknown) => void) {
+  // Called by tests to simulate client disconnect
+  disconnect() {
+    mockIoHolder.current?.sockets.sockets.delete(this.id)
+    super.emit('disconnect', 'client namespace disconnect')
+  }
+
+  onClient<T = unknown>(event: string, cb: (data: T) => void) {
     this.clientEvents.on(event, cb)
   }
 
   lastEvent<T = unknown>(event: string): T | undefined {
-    let latest: T | undefined
-    const existing = this.clientEvents.listeners(event)
-    void existing
-    return latest
+    const history = this.eventHistory.get(event)
+    return history?.[history.length - 1] as T | undefined
+  }
+
+  allEvents<T = unknown>(event: string): T[] {
+    return (this.eventHistory.get(event) ?? []) as T[]
   }
 }
 
@@ -73,16 +93,18 @@ class MockSocketIOServer extends EventEmitter {
       },
     }
   }
+
+  in(room: string) {
+    return this.to(room)
+  }
 }
 
 vi.mock('socket.io', () => ({
-  Server: class {
-    constructor() {
-      const instance = new MockSocketIOServer()
-      mockIoHolder.current = instance
-      return instance
-    }
-  },
+  Server: vi.fn().mockImplementation(() => {
+    const instance = new MockSocketIOServer()
+    mockIoHolder.current = instance
+    return instance
+  }),
 }))
 
 describe('Room lifecycle, mid-game join, and host player removal (socket.io.ts)', () => {
@@ -263,7 +285,11 @@ describe('Room lifecycle, mid-game join, and host player removal (socket.io.ts)'
     room.isSpinning = false
 
     let p0Kicked = false
-    let latestTurn: { currentTurnIndex: number; activePlayer: { name: string } | null; turnReset: boolean } | null = null
+    let latestTurn: {
+      currentTurnIndex: number
+      activePlayer: { name: string } | null
+      turnReset: boolean
+    } | null = null
     p0.onClient('PLAYER_REMOVED', () => {
       p0Kicked = true
     })
@@ -341,7 +367,11 @@ describe('Room lifecycle, mid-game join, and host player removal (socket.io.ts)'
     expect(nonHostErr).toMatch(/only the host/i)
 
     // Host skips Arnold's turn -> wraps back to Ms. Frizzle (index 0) and resets turn flags
-    let turnUpdate: { currentTurnIndex: number; activePlayer: { name: string }; turnReset: boolean } | null = null
+    let turnUpdate: {
+      currentTurnIndex: number
+      activePlayer: { name: string }
+      turnReset: boolean
+    } | null = null
     host.onClient('TURN_UPDATE', (d) => {
       turnUpdate = d as typeof turnUpdate
     })
