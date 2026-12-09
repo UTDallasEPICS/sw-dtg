@@ -33,7 +33,7 @@ describe('premade decks', () => {
   })
 
   it('combines the cards of every selected deck', () => {
-    expect(cardsFor(['stronger-women', 'boundaries'], 'purple')).toHaveLength(14)
+    expect(cardsFor(['stronger-women', 'boundaries'], 'purple')).toHaveLength(18)
   })
 
   it('rejects empty and unknown selections', () => {
