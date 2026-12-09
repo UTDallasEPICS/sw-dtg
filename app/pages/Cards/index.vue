@@ -174,7 +174,10 @@ ask the server for this turn's card, so a reload shows the same one
     align-items: center;
     justify-content: center;
     min-height: 100vh;
-    background-color: fffbd6;
+    min-height: 100dvh;
+    padding: 1.5rem;
+    box-sizing: border-box;
+    background-color: #fffbd6;
   }
   .card-wrapper {
     position: relative;
@@ -214,9 +217,11 @@ ask the server for this turn's card, so a reload shows the same one
     outline-offset: 2px;
   }
 
+  /* Grows with the screen; the vh term keeps it inside short screens */
   .card-container {
-    width: 250px;
-    height: 400px;
+    width: min(80vw, 360px, 55dvh);
+    aspect-ratio: 5 / 8;
+    height: auto;
     position: relative;
     perspective: 1000px;
     cursor: pointer;
@@ -289,6 +294,8 @@ ask the server for this turn's card, so a reload shows the same one
     align-items: center;
     justify-content: center;
 
+    padding: 3.5rem 1.25rem;
+    box-sizing: border-box;
     border-radius: 30px;
 
     backface-visibility: hidden;
@@ -303,11 +310,12 @@ ask the server for this turn's card, so a reload shows the same one
     transform: rotateY(180deg);
   }
   .card h2 {
+    font-size: clamp(1.5rem, 3.5vw, 2rem);
     margin-bottom: 20px;
   }
 
   .card p {
-    font-size: 20px;
+    font-size: clamp(1.1rem, 2.5vw, 1.5rem);
   }
 
   button {
