@@ -107,7 +107,7 @@ vi.mock('socket.io', () => ({
   }),
 }))
 
-describe('Room lifecycle, mid-game join, and host player removal (socket.io.ts)', () => {
+describe('Room lifecycle , mid-game join, and host player removal (socket.io.ts)', () => {
   let sockCounter = 0
 
   function connectClient(): MockServerSocket {
