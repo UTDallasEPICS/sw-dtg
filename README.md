@@ -1,19 +1,20 @@
-# Stronger Twister (Nuxt + Socket.IO)
+# Stronger Twister
 
-A classroom game built on Nuxt 4. A teacher opens a session and shares a PIN; students join with the PIN and take turns. There are no accounts or logins: the homepage sends you to the Teacher or Student flow.
+Stronger Women: Digital Twister is a web version of Dr. Brooke Jones's game that teaches teenagers about toxic and abusive relationships and how to navigate them. A player spins a spinner, it lands on a color, and the player draws a question card of that color. Flipping the card shows the answer.
 
-## Features
+A teacher (facilitator) opens a game and shares a 6-digit PIN. Students join with the PIN and a name, then take turns. There are no accounts or logins, and no personal data is saved.
 
-- **Nuxt 4**: The latest and greatest from the Nuxt team.
-- **Socket.IO**: Realtime rooms, rosters and turns between the teacher and students.
-- **Nuxt UI v4**: Beautiful, accessible, and customizable UI components built with Tailwind CSS.
-- **Vitest**: Component tests for the pages and a server test of the game flow. See [Testing](#testing).
+## Users
+
+- **Teacher (facilitator):** Creates the game, picks the decks, can play too, starts the game, skips turns and removes players.
+- **Students (teens):** Join with the PIN and a name, spin on their turn and read the card aloud.
 
 ## Stack
 
-- **Framework**: [Nuxt](https://nuxt.com/)
-- **UI Framework**: [Nuxt UI](https://ui.nuxt.com/)
-- **Realtime**: [Socket.IO](https://socket.io/)
+- **Framework:** [Nuxt 4](https://nuxt.com/) with [Nuxt UI](https://ui.nuxt.com/) (Tailwind CSS)
+- **Multiplayer:** [Socket.IO](https://socket.io/) for rooms, player lists and turns
+- **Tests:** [Vitest](https://vitest.dev/). See [Testing](#testing).
+- **Database:** None. Question decks are JSON files in `shared/decks/`, and games live only in server memory.
 
 ## Getting Started
 
@@ -68,32 +69,38 @@ pnpm preview --tunnel   # also prints a public https://….trycloudflare.com lin
 
 ## Documentation
 
-Topic guides live in the [`docs/`](docs/) directory:
+Project records and topic guides (most are in [`docs/`](docs/)):
 
-- [`docs/pages/`](docs/pages/) — How each part of the app works: [Homepage](docs/pages/Homepage/documentation.md), [Teacher setup](<docs/pages/Game%20Settings%20(Teacher)/documentation.md>), [Student join](<docs/pages/Game%20Settings%20(Student)/documentation.md>), and [Gameplay](docs/gameplay.md) (lobbies, turns, cards, Socket.IO events).
-- [`docs/design spec.md`](docs/design%20spec.md) — The original game design spec (from the Figma storyboard; not everything in it is built).
-- [`docs/testing.md`](docs/testing.md) — Vitest testing guide (from-zero, for beginners).
-- [`docs/mcp.md`](docs/mcp.md) — Recommended MCP servers for AI coding assistants.
+- [`requirements.md`](requirements.md): Requirements and their status.
+- [`docs/adr/`](docs/adr/): Design decisions, such as [ADR-S01: game PIN instead of login](docs/adr/ADR-S01_game-pin-entry.md).
+- [`docs/gameplay.md`](docs/gameplay.md): How a game runs from lobby to cards, with the Socket.IO events, the draw rules and links to every page's guide.
+- [`docs/pages/`](docs/pages/): How each page of the app works.
+- [`docs/design spec.md`](docs/design%20spec.md): The original game design spec (from the Figma storyboard; not everything in it is built).
+- [`docs/testing.md`](docs/testing.md): Vitest testing guide (from-zero, for beginners).
+- [`docs/mcp.md`](docs/mcp.md): Recommended MCP servers for AI coding assistants.
 
 ## Migration Scripts
 
 - **N/A**
 
-## Functional Requirements
+## Requirements
 
-- **R-01 : The system shall implement a spinner with at least two categories.**
-- **R-02 : The system will provide user a card with a question and potential answer per spin.**
-- **R-03 : We are going to have a homepage that supports the teacher and the student.**
-- **R-04 : The system shall implement at least 2 categories of cards corresponding to the categories on the spinner.**
+The Project Brief's requirements are all met. See [`requirements.md`](requirements.md) for the full list and evidence.
 
-## Conceptual Overview
+- **R-01:** A spinner with at least two categories (it has four colors).
+- **R-02:** Each spin gives a card with a question and its answer.
+- **R-03:** A homepage that supports the teacher and the student.
+- **R-04:** At least two card categories that match the spinner.
+- **R-05:** At least one student can play.
 
-- **Stronger Women: Digital Twister Game project is designed to digitize Dr. Brooke Jone's game designed to teach teenagers about toxic and abusive relationships and how to navigate them. The game has a spinner, where it spins and lands on a certain color, that represents a certain category, and displays a card from that deck.**
+## Known Limitations
 
-## List of User Workflows
+- **No End Game button.** The teacher can leave, but a game's PIN keeps working until the server restarts, so former players could rejoin an old game.
+- **Games are not saved.** Games live in server memory, so a restart ends every game, and rooms are not shared between server instances.
+- **No instructions on the card page** yet.
+- **Not yet hosted.** The `stage` and `prod` branches have not been updated with the current `dev` code.
 
-- **Students(Young adults)**
-- **Teacher(Supervisor)**
+See [`requirements.md`](requirements.md) for the backlog and [`docs/gameplay.md`](docs/gameplay.md#limitations) for technical details.
 
 ## Testing
 
@@ -110,21 +117,17 @@ email, no browser installation, no dev server, and no customer data**. Clone, `p
 and `pnpm test` works immediately.
 
 New to testing? The [**Testing guide**](docs/testing.md) walks a complete beginner through
-running, reading, writing, reviewing, and troubleshooting tests — and explains the expectation
+running, reading, writing, reviewing, and troubleshooting tests, and it explains the expectation
 that merge requests include a meaningful test for changed behavior.
 
 CI runs `pnpm test` automatically on every pull request and on pushes to `dev`/`stage`/`prod`
 (see `.github/workflows/test.yml`), so a broken or missing test is visible before it merges.
 
-> Browser/end-to-end testing (Playwright) is intentionally kept separate from this template.
+There are no browser (end-to-end) tests yet.
 
-## GitHub Actions Configuration
+## Deployment (GitHub Actions)
 
-**Important**: You must update the GitHub Actions workflow to point to your own repository and AWS configuration.
-
-### Update GitHub Actions
-
-Add the following Secrets and Variables to your repository:
+Pushing to `stage` or `prod` builds the Docker image and deploys it to AWS ECS through GitHub Actions. It has not been deployed yet. Before it can run, the host needs to add these settings to the repository:
 
 1. **ACTIONS_ROLE_ARN (Secret)**:
 
