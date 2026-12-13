@@ -2,29 +2,29 @@
 
 ## Overview
 
-The homepage serves as a selection landing page for users to choose between Teacher and Student roles. It provides entry points for future role-specific functionality while currently showing placeholder notifications.
+The homepage is where the app starts. It asks whether you are a teacher or a student and sends you to that flow. There are no accounts or logins.
 
 ## Route
 
 - Path: `/homepage`
 - File: `app/pages/homepage.vue`
+- `/` (`app/pages/index.vue`) redirects here.
 
 ## Features
 
-- **Title**: Displays "Stronger Twister"
-- **Teacher Button**: Shows a toast notification "Teacher page coming soon" when clicked
-- **Student Button**: Shows a toast notification "Student page coming soon" when clicked
-- No navigation occurs from either button
+- **Title**: "Stronger Twister"
+- **Teacher Button**: Goes to the teacher setup page, `/admin/setup`
+- **Student Button**: Goes to the student join page, `/player/join`
 
 ## Components Used
 
-- `UContainer` - Layout container
-- `UButton` - Action buttons for Teacher and Student roles
+- Plain HTML buttons with scoped CSS (white rounded cards on the butter-yellow background)
 
 ## Implementation Details
 
-The page uses `useToast()` from Nuxt UI to display notifications. Both buttons are styled differently (primary for Teacher, secondary for Student) and arranged responsively in a flex layout.
+Each button calls `navigateTo()` in its click handler. Every other page except the card page has a `HomeButton` in the top-left corner that comes back here; the lobbies and the game page ask for confirmation first.
 
 ## Navigation
 
-The homepage is the entry point of the app. `/` redirects to `/homepage`, and there is no login. The Teacher button goes to `/admin/setup` and the Student button goes to `/player/join`.
+- Teacher → [Game Settings (Teacher)](<../Game%20Settings%20(Teacher)/documentation.md>)
+- Student → [Game Settings (Student)](<../Game%20Settings%20(Student)/documentation.md>)

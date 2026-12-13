@@ -7,7 +7,7 @@ A classroom game built on Nuxt 4. A teacher opens a session and shares a PIN; st
 - **Nuxt 4**: The latest and greatest from the Nuxt team.
 - **Socket.IO**: Realtime rooms, rosters and turns between the teacher and students.
 - **Nuxt UI v4**: Beautiful, accessible, and customizable UI components built with Tailwind CSS.
-- **Vitest**: A ready-to-run testing baseline with an example component test. See [Testing](#testing).
+- **Vitest**: Component tests for the pages and a server test of the game flow. See [Testing](#testing).
 
 ## Stack
 
@@ -46,10 +46,22 @@ Your application will be available at `http://localhost:3000`.
 
 Open `http://localhost:3000`. Pick **Teacher** to create a session and get a PIN, or **Student** to join one with that PIN.
 
+### 5. Preview a production build (optional)
+
+```bash
+pnpm build
+pnpm preview            # serves the build at http://localhost:3000
+pnpm preview --tunnel   # also prints a public https://….trycloudflare.com link
+```
+
+`--tunnel` opens a [Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) to the preview, so phones on another network can join (Socket.IO works through it). It uses `cloudflared` if installed and otherwise downloads it through `untun`. The link changes on every run, can take up to a minute to start working, and is public to anyone who has it. Other `nuxi preview` options such as `--port` still work. See `scripts/preview.mjs`.
+
 ## Project Structure
 
 - `app/`: Frontend code (pages, components, assets, composables).
 - `server/`: Backend code (API routes, Socket.IO plugin, in-memory game rooms).
+- `shared/`: Code used by both: the premade question decks (`shared/decks/`).
+- `scripts/`: Helper scripts (`preview.mjs`, behind `pnpm preview`).
 - `public/`: Static assets.
 - `tests/`: Automated tests (Vitest).
 - `docs/`: Topic guides (see [Documentation](#documentation)).
@@ -58,6 +70,8 @@ Open `http://localhost:3000`. Pick **Teacher** to create a session and get a PIN
 
 Topic guides live in the [`docs/`](docs/) directory:
 
+- [`docs/pages/`](docs/pages/) — How each part of the app works: [Homepage](docs/pages/Homepage/documentation.md), [Teacher setup](<docs/pages/Game%20Settings%20(Teacher)/documentation.md>), [Student join](<docs/pages/Game%20Settings%20(Student)/documentation.md>), and [Gameplay](docs/gameplay.md) (lobbies, turns, cards, Socket.IO events).
+- [`docs/design spec.md`](docs/design%20spec.md) — The original game design spec (from the Figma storyboard; not everything in it is built).
 - [`docs/testing.md`](docs/testing.md) — Vitest testing guide (from-zero, for beginners).
 - [`docs/mcp.md`](docs/mcp.md) — Recommended MCP servers for AI coding assistants.
 
@@ -83,8 +97,8 @@ Topic guides live in the [`docs/`](docs/) directory:
 
 ## Testing
 
-This template ships with a small **Vitest** testing baseline and an example component test,
-so every project starts with a working `pnpm test` command and a reference to copy from.
+The project has a small **Vitest** suite: component tests for the pages (`tests/nuxt/`) and a
+server test that runs a game room through Socket.IO with a mock (`tests/server/`).
 
 ```bash
 pnpm test        # run all tests once

@@ -1,6 +1,9 @@
 # Homepage Implementation Plan
 
+> **Historical plan.** This was written before the feature was built, and parts of it no longer match the app (for example, the auth middleware it mentions has been removed). For how the page works now, see [documentation.md](documentation.md).
+
 ## Overview
+
 Create a new `app/pages/homepage.vue` with two functional buttons (Teacher and Student). The buttons display a toast notification and do NOT navigate anywhere. A simple link to the homepage will be added from the existing `index.vue`.
 
 ## Steps
@@ -19,5 +22,6 @@ Create a new `app/pages/homepage.vue` with two functional buttons (Teacher and S
    - Auth middleware remains unchanged
 
 ## Files to Create/Modify
+
 - **Create:** `app/pages/homepage.vue`
 - **Modify:** `app/pages/index.vue`
