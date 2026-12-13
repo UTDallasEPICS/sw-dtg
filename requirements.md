@@ -1,7 +1,8 @@
 # Requirements
 
 The first rows (REQ-F-01 to 07, REQ-NF-01 to 07) came with the project template; the rest are
-Stronger Twister's own requirements.
+Stronger Twister's own requirements. Section 2 maps the Project Brief's requirements (R-01 to R-05,
+C01) to the rows that cover them. Design decisions are in [`docs/adr/`](docs/adr/).
 
 ## 1. Requirement Matrix
 
@@ -48,7 +49,21 @@ Use the matrix below to track requirements throughout the project lifecycle.
 | REQ-NF-08 | Game and card pages fit one screen without scrolling, from small phones to laptops                | Verified   | 2026F           | #14, #42                                                              |
 | REQ-NF-09 | `pnpm preview --tunnel` serves a production build over a public HTTPS link for testing on phones  | Verified   | 2026F           | `scripts/preview.mjs`                                                 |
 
-## 2. Change Log
+## 2. Project Brief Requirements
+
+These are the requirements from the team's Fall 2026 Project Brief (Section 4). The matrix above
+holds the detail; this table shows where each one is covered.
+
+| ID   | Requirement (as written in the brief)                                                 | Status   | Covered by                                                             |
+| ---- | ------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------- |
+| R-01 | The system shall implement a spinner with at least two categories                     | Verified | REQ-F-14 (four colors)                                                 |
+| R-02 | The system will provide the user a card with a question and potential answer per spin | Verified | REQ-F-15                                                               |
+| R-03 | A homepage that supports the teacher and the student                                  | Verified | REQ-F-08, REQ-F-09, REQ-F-12; login replaced by a game PIN (ADR-S01)   |
+| R-04 | At least 2 categories of cards corresponding to the categories on the spinner         | Verified | REQ-F-16 (four colors, two premade decks)                              |
+| R-05 | At least one student can play                                                         | Verified | REQ-F-12, REQ-F-18; team playtest and `tests/server/room-flow.test.ts` |
+| C01  | The app loads in 1 second (homepage in a second or less)                              | Backlog  | Not measured yet; measure once the app is hosted                       |
+
+## 3. Change Log
 
 Track major changes, additions, or deprecations to the project scope.
 
@@ -60,3 +75,4 @@ Track major changes, additions, or deprecations to the project scope.
 | 2026-12-02 | REQ-F-01 to 06                | Removed login, route/API auth gateway and profile-image features; app has no accounts (#16, #17)                              | @NextDev65  | —           |
 | 2026-12-03 | REQ-NF-01, 05                 | Removed the unused Drizzle/SQLite layer and the Docker native-module toolchain; deploy skips migration when no ORM is present | @NextDev65  | —           |
 | 2026-12-13 | REQ-F-08 to 24, REQ-NF-08, 09 | Added the game's own requirements; REQ-NF-07 now points at the lockfile, since `package.json` uses version ranges             | @NextDev65  | —           |
+| 2026-12-13 | R-01 to R-05, C01             | Added the Project Brief requirements (Section 2) and ADR-S01 (`docs/adr/`)                                                    | @NextDev65  | —           |
