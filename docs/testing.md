@@ -5,7 +5,10 @@ tests in this template. **It assumes no prior testing experience.** If a word lo
 unfamiliar, check [Words you'll see](#words-youll-see) first.
 
 The project ships with a small **Vitest** baseline: component tests for the home button,
-the homepage and deck selection. Vitest is the test runner (the program that finds and runs your tests).
+the homepage, deck selection and the card page (`tests/nuxt/`), and a server test that runs a
+room through joining, starting, removing players, host reloads and skipped turns against a
+mocked Socket.IO server (`tests/server/`).
+Vitest is the test runner (the program that finds and runs your tests).
 
 > **What this baseline needs:** nothing external. It runs with **no `.env` file, no
 > database, no real email, no browser installation, no dev server, and no customer data.**
@@ -30,8 +33,8 @@ Read these once; refer back as needed.
   `vitest` are **dev dependencies** (needed to develop/test, not to run in production).
 - **Automated test:** code that checks other code behaves as expected, so a human doesn't
   have to re-check by hand every time.
-- **Test file:** a file containing tests. Here they live in `tests/nuxt/` and end in
-  `.test.ts`.
+- **Test file:** a file containing tests. Here they live in `tests/nuxt/` (pages and
+  components) or `tests/server/` (server logic) and end in `.test.ts`.
 - **Test case:** one individual check, written with `it(...)` or `test(...)`.
 - **Suite:** a group of related test cases, written with `describe(...)`.
 - **Assertion:** the line that states what must be true, e.g. `expect(x).toBe(3)`. If it's
@@ -263,7 +266,7 @@ Don't match this output character-for-character across versions. The signal is t
 - **Setup/environment error:** the test crashes before assertions run (e.g. wrong import
   path, missing dependency). Usually a stack trace, not an expected-vs-received message.
 - **No tests found:** the run fails on purpose (this project sets `passWithNoTests: false`).
-  It means your file isn't under `tests/nuxt/` or doesn't end in `.test.ts`.
+  It means your file isn't under `tests/nuxt/` or `tests/server/`, or doesn't end in `.test.ts`.
 - **Flaky/timeout:** a test hangs or intermittently fails. The baseline is designed to be
   deterministic; if you see this, suspect something reaching outside the test (a real timer,
   network, or shared state).
@@ -273,7 +276,8 @@ Don't match this output character-for-character across versions. The signal is t
 - **`pnpm: command not found`** → install pnpm (`npm install -g pnpm`) and open a new terminal.
 - **`Cannot find module` / import error** → check the import path in your test; run from the
   repository root; try `pnpm install` again.
-- **"No test files found"** → your file must live in `tests/nuxt/` and end with `.test.ts`.
+- **"No test files found"** → your file must live in `tests/nuxt/` or `tests/server/` and end
+  with `.test.ts`.
 - **Watch mode won't stop** → press **Ctrl+C** in that terminal.
 - **A test suddenly fails after `git pull`** → run `pnpm install` (dependencies may have
   changed), then re-run `pnpm test`.
@@ -334,7 +338,7 @@ just to get green does not count.
 - [ ] `pnpm test` passes on the branch.
 - [ ] There is a meaningful test for the changed behavior (or a recorded waiver).
 - [ ] Assertions are real (would fail if the behavior broke); isolation isn't weakened.
-- [ ] Test files are in `tests/nuxt/` and named `*.test.ts`.
+- [ ] Test files are in `tests/nuxt/` or `tests/server/` and named `*.test.ts`.
 
 ---
 

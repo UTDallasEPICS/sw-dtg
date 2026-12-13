@@ -10,7 +10,7 @@ interface JoinBody {
 /**
  * Register a student in an existing game room.
  *
- * This endpoint is intentionally public (see server/middleware/auth.ts) so
+ * This endpoint is intentionally public so
  * students can join without a teacher account. All room state is validated
  * here; the client never mutates the player list directly.
  */

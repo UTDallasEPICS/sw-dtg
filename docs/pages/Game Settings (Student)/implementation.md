@@ -1,6 +1,9 @@
 # Game Settings (Student) Implementation Plan
 
+> **Historical plan.** This was written before the feature was built, and parts of it no longer match the app (for example, the auth middleware it mentions has been removed). For how the page works now, see [documentation.md](documentation.md).
+
 ## Overview
+
 Create a student join page at `app/pages/player/join.vue` that allows students to enter a 6-digit Game PIN and their name to join an existing Stronger Twister game room. The page validates the inputs, verifies that the room exists and is accepting players, registers the student in the room's player list, and navigates to the student lobby at `/lobby/student?pin=<gamePin>` after a successful join.
 
 The implementation requires a player registration API in addition to the join page. The `player-join` branch is stacked on the `admin` branch, so the existing room backend (`server/utils/rooms.ts`, `server/api/rooms/gamepin.post.ts`) is already available as the base and must be reused rather than duplicated.
@@ -8,10 +11,12 @@ The implementation requires a player registration API in addition to the join pa
 The join API must be accessible to unauthenticated students, or the application must establish a student session before joining. For the MVP, allow the join-related API endpoint through the existing server authentication middleware while validating all input and room state on the server.
 
 ## Route
+
 - Path: `/player/join`
 - File: `app/pages/player/join.vue`
 
 ## Features
+
 - **Page Title**: Displays "Join a Game" and identifies the application as Stronger Twister.
 - **Game PIN Input**: Accepts a 6-digit numeric Game PIN.
 - **Student Name Input**: Accepts a student's display name.
@@ -40,6 +45,7 @@ The join API must be accessible to unauthenticated students, or the application 
 Create `app/pages/player/join.vue`.
 
 The page should:
+
 - Use Vue Composition API and Nuxt conventions already established in the repository.
 - Maintain reactive state for the PIN, student name, field validation errors, request status, and server error messages.
 - Use a form submission handler to validate the inputs before sending a request.
@@ -99,10 +105,12 @@ Player registration must be performed on the server. The client must not modify 
 The room backend already exists on the `admin` branch, which is this branch's base, so it must be reused rather than reimplemented.
 
 Existing files inherited from the base:
+
 - `server/api/rooms/gamepin.post.ts`
 - `server/utils/rooms.ts`
 
 The room utility defines the shared in-memory room registry and a `GameRoom` structure containing:
+
 - `pin`
 - `createdAt`
 - `status` (`LOBBY`, `PLAYING`, or `FINISHED`)
@@ -111,6 +119,7 @@ The room utility defines the shared in-memory room registry and a `GameRoom` str
 The existing `POST /api/rooms/gamepin` endpoint creates a room and returns `{ gameCode }`.
 
 Before implementing the join flow:
+
 - Confirm that `server/utils/rooms.ts` and the room creation endpoint are present in the branch (inherited from `admin`).
 - If they are missing, stop and report it rather than creating a second room registry.
 - Ensure room creation and player registration both import the same `activeRooms` registry; otherwise, students will not be able to find rooms created by teachers.
@@ -125,6 +134,7 @@ The existing `server/middleware/auth.ts` guards `/api/*` routes except `/api/aut
 The player registration endpoint must be accessible to students who have not authenticated through a teacher account.
 
 Update the middleware to explicitly allow the required public endpoint:
+
 - `POST /api/rooms/:pin/players`
 
 The exception must be restricted to the intended HTTP method and path. Do not exempt all `/api/rooms/*` routes, because room creation and other administrative operations may require protection.
@@ -154,6 +164,7 @@ The lobby may continue to display its existing waiting-room interface. Integrati
 ### 6. UI States
 
 The join page must support the following states:
+
 - **Initial**: Empty PIN and student-name fields, with no error messages.
 - **Invalid Input**: Inline validation errors identify missing or malformed fields.
 - **Submitting**: Join button is disabled and a loading indicator or "Joining game..." message is displayed.
@@ -206,6 +217,7 @@ Do not navigate to the lobby when registration fails.
    - Confirm that unrelated protected API routes remain protected.
 
 ## Files to Create/Modify
+
 - **Create:** `app/pages/player/join.vue`
 - **Create:** `server/api/rooms/[pin]/players.post.ts`
 - **Modify:** `server/middleware/auth.ts`
@@ -214,6 +226,7 @@ Do not navigate to the lobby when registration fails.
   - `server/api/rooms/gamepin.post.ts`
 
 ## Out of Scope
+
 - Teacher setup page changes or deck selection.
 - Question deck creation, editing, or selection.
 - Game PIN generation changes.
@@ -227,6 +240,7 @@ Do not navigate to the lobby when registration fails.
 - Rate limiting, abuse prevention beyond basic validation, and broader room-management security hardening.
 
 ## Open Decisions
+
 - **Student identity**: The MVP uses the student's display name as their room identity. Stable player IDs and reconnection support are deferred.
 - **Duplicate names**: This plan rejects duplicate names within a room, ignoring case. If classroom requirements allow duplicate names, stable player IDs should be introduced before removing this restriction.
 - **Room capacity**: No maximum player count is defined in the existing room model. The MVP does not introduce a capacity limit.

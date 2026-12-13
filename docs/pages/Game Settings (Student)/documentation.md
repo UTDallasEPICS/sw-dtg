@@ -2,9 +2,9 @@
 
 ## Overview
 
-The student join page lets a player enter a 6-digit Game PIN and a display name to join an existing Stronger Twister room. The server validates the PIN, confirms that the room is still accepting players, registers the student in the room's player list, and the client then navigates to the student lobby. Students do not need an account to join.
+The student join page lets a player enter a 6-digit Game PIN and a display name to join a Stronger Twister room. The server validates the PIN, checks that the game has not ended, and registers the student in the room's player list. The client then goes to the student lobby, or straight to the game page if the game has already started. Students do not need an account to join.
 
-The room backend (`server/utils/rooms.ts`, `server/api/rooms/gamepin.post.ts`) is inherited from the `admin` branch and is reused; this feature does not create a second room registry.
+The page shares the room registry (`server/utils/rooms.ts`) with the teacher setup page.
 
 ## Route
 
@@ -14,7 +14,7 @@ The room backend (`server/utils/rooms.ts`, `server/api/rooms/gamepin.post.ts`) i
 
 ## Features
 
-- **Page Title**: Displays "Join a Game" with the "Stronger Twister" application name.
+- **Page Title**: "Stronger Twister".
 - **Game PIN Input**: Accepts digits only, capped at 6 characters, with a numeric mobile keyboard (`inputmode="numeric"`).
 - **Student Name Input**: Accepts a display name of up to 30 characters.
 - **Input Validation**:
@@ -22,19 +22,15 @@ The room backend (`server/utils/rooms.ts`, `server/api/rooms/gamepin.post.ts`) i
   - The student name is required, is trimmed before submission, and must not be blank.
   - Names longer than 30 characters are rejected.
   - Inline errors appear next to the relevant field on blur or submit.
-- **Join Game Button**: Submits the form and is disabled while the request is in progress or while the inputs are invalid.
-- **Loading State**: The button shows a spinner and "Joining game..." while the request is in progress; duplicate submissions are prevented.
-- **Server Error Handling**: A recoverable alert is shown above the form. The entered values are preserved so the student can correct them and retry.
-- **Successful Join**: The student is registered in the room and navigated to `/lobby/student?pin=<gamePin>`.
+- **Join Game! Button**: Submits the form. It is disabled while the request is in progress or while the inputs are invalid.
+- **Loading State**: The button reads "Joining..." while the request is in progress; duplicate submissions are prevented.
+- **Server Error Handling**: An error message appears above the button. The entered values are kept so the student can correct them and retry.
+- **Successful Join**: The student is registered and goes to `/lobby/student?pin=<pin>&name=<name>`. If the game is already in progress, they go to `/gamepage?pin=<pin>&name=<name>` instead, and their name is saved in `sessionStorage` (`player_name_<pin>`).
 
 ## Components Used
 
-- `UContainer` - Page layout and centering
-- `UCard` - Join form container
-- `UFormField` - Field labels and inline validation errors
-- `UInput` - Game PIN and student name inputs
-- `UAlert` - Server-side error messages
-- `UButton` - Join action with loading and disabled states
+- `HomeButton` (`app/components/HomeButton.vue`)
+- Plain HTML form elements with scoped CSS (white card with an offset shadow)
 
 ## Implementation Details
 
@@ -49,7 +45,7 @@ POST /api/rooms/<pin>/players
 { "name": "<trimmed student name>" }
 ```
 
-The client only navigates to the lobby after the server returns a successful response. If the request fails, the form stays on the page and remains editable.
+The client only navigates after the server returns a successful response. If the request fails, the form stays on the page and remains editable.
 
 ### Player Registration API
 
@@ -64,7 +60,9 @@ Successful response — HTTP 201:
   "players": [
     { "id": "2b7c...", "name": "Alex", "cardsRead": 0 },
     { "id": "9f1a...", "name": "Sam", "cardsRead": 0 }
-  ]
+  ],
+  "gameStarted": false,
+  "status": "LOBBY"
 }
 ```
 
@@ -75,10 +73,11 @@ Server-side behavior:
 3. Trim the name, reject blank names, and reject names longer than 30 characters.
 4. Look up the room in the shared `activeRooms` registry.
 5. Reject the request if the room does not exist.
-6. Reject the request if the room status is not `LOBBY`.
+6. Reject the request if the room status is `FINISHED`. Joining a game in progress (`PLAYING`) is allowed.
 7. Reject duplicate names within the same room using a case-insensitive comparison.
 8. Append a new `Player` object (`id`, `name`, `cardsRead`) to the room's `players` array.
-9. Return the PIN, the registered `Player`, and the updated player list.
+9. Send `ROSTER_UPDATE` over Socket.IO to everyone in the room, so the teacher's lobby updates live.
+10. Return the PIN, the registered `Player`, the updated player list, `gameStarted`, and `status`.
 
 The client never modifies room state directly.
 
@@ -89,10 +88,10 @@ The client never modifies room state directly.
 | 400    | `INVALID_PIN`    | The PIN is not exactly 6 digits             |
 | 400    | `INVALID_NAME`   | The name is missing, blank, or too long     |
 | 404    | `ROOM_NOT_FOUND` | No room exists for the supplied PIN         |
-| 409    | `ROOM_CLOSED`    | The room is no longer in the `LOBBY` state  |
+| 409    | `ROOM_CLOSED`    | The game has ended (`FINISHED`)             |
 | 409    | `DUPLICATE_NAME` | The name is already registered in this room |
 
-The client maps these codes to student-friendly messages such as "Game not found. Check the PIN and try again." and "That name is already in use in this game. Please choose another." Unknown failures fall back to "Unable to join the game right now. Please try again."
+The client maps these codes to student-friendly messages such as "Game not found. Check the PIN and try again." and "That name is already taken. Please choose another." Unknown failures fall back to "Unable to join the game right now. Please try again." (`ROOM_CLOSED` still shows "This game has already started or ended.", although a started game can now be joined.)
 
 ### Authentication
 
@@ -100,27 +99,22 @@ The app has no accounts or login, so no API route or page requires a session. Te
 
 ### Room Backend
 
-Rooms live in an in-memory `Map` (`activeRooms`) with the shape:
+Rooms live in an in-memory `Map` (`activeRooms`, `server/utils/rooms.ts`). The main fields are:
 
-- `pin`
-- `hostSocketId`
-- `createdAt`
+- `pin`, `createdAt`
 - `status` (`LOBBY`, `PLAYING`, or `FINISHED`)
-- `players` (`Player[]`; each player has `id`, `name`, and `cardsRead`)
-- `currentPlayer` (optional turn index)
+- `players` (`Player[]`; each player has `id`, `name`, `cardsRead`, and `isTeacher` for a participating teacher)
+- `deckIds` (the decks chosen on the setup page)
+- `hostSocketId` and `hostToken` (identify the teacher's connection, see [Gameplay](../../gameplay.md))
+- `currentPlayer` (turn index) and the spin and draw state
 
-Because the registry is in server RAM, rooms are lost when the server restarts and are not shared between multiple server instances. Persistent or distributed room storage is out of scope.
+Because the registry is in server RAM, rooms are lost when the server restarts and are not shared between multiple server instances.
 
 ## Navigation
 
-Students reach the page directly at `/player/join`. There is currently no in-app link to it. After a successful join, the page navigates to the student lobby at `/lobby/student?pin=<gamePin>`; the lobby reads the PIN from the `pin` query parameter.
+The homepage's **Student** button opens this page. After a successful join, the student goes to the student lobby, or to the game page if the game is already running. Both are described in [Gameplay](../../gameplay.md).
 
 ## Out of Scope
 
-- Teacher setup page and deck selection
-- Question deck creation, editing, or selection
-- Starting, advancing, or ending a game session
-- The student game screen, spinner, questions, answers, or scoring
-- Real-time lobby updates through Socket.IO or another WebSocket system
-- Reconnection, player removal, room capacity limits, and rate limiting
+- Room capacity limits and rate limiting
 - Persistent or multi-server room storage
