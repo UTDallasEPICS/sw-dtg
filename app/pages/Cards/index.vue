@@ -309,7 +309,47 @@ ask the server for this turn's card, so a reload shows the same one
     background: inherit;
     transform: rotateY(180deg);
   }
+  /* White text with a dark outline reads on every card color; yellow is light enough for plain dark text */
+  .card {
+    color: #ffffff;
+  }
+
   .card h2 {
+    text-shadow:
+      -2px -2px 0 #111,
+      2px -2px 0 #111,
+      -2px 2px 0 #111,
+      2px 2px 0 #111,
+      0 2px 0 #111,
+      0 -2px 0 #111,
+      2px 0 0 #111,
+      -2px 0 0 #111;
+  }
+
+  .card p {
+    font-weight: 700;
+    text-shadow:
+      -1.5px -1.5px 0 #111,
+      1.5px -1.5px 0 #111,
+      -1.5px 1.5px 0 #111,
+      1.5px 1.5px 0 #111,
+      0 1.5px 0 #111,
+      0 -1.5px 0 #111,
+      1.5px 0 0 #111,
+      -1.5px 0 0 #111;
+  }
+
+  .card.yellow {
+    color: #111111;
+  }
+
+  .card.yellow h2,
+  .card.yellow p {
+    text-shadow: none;
+  }
+
+  .card h2 {
+    font-weight: 800;
     font-size: clamp(1.5rem, 3.5vw, 2rem);
     margin-bottom: 20px;
   }

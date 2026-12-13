@@ -46,7 +46,10 @@ describe('premade decks', () => {
 
 describe('deck selection (admin/setup.vue)', () => {
   it('requires at least one deck to start the session', async () => {
-    const wrapper = await mountSuspended(Setup)
+    // The page's tooltip needs <UApp> around it, which a bare mount lacks
+    const wrapper = await mountSuspended(Setup, {
+      global: { stubs: { UTooltip: { template: '<slot />' } } },
+    })
     await flushPromises()
 
     const [first, second] = wrapper.findAll<HTMLInputElement>('input[type="checkbox"]')

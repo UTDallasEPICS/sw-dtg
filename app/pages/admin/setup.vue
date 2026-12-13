@@ -37,10 +37,13 @@
 
     <!-- Teacher Participation Option -->
     <section class="teacher-play-section">
-      <label class="deck-option">
-        <input v-model="teacherParticipates" type="checkbox" />
-        <span>Participate in game (Teacher goes first)</span>
-      </label>
+      <UTooltip text="Teacher goes first" :content="{ side: 'top' }">
+        <label class="deck-option">
+          <input v-model="teacherParticipates" type="checkbox" />
+          <span>Participate in game</span>
+          <span class="info-badge" aria-label="Teacher goes first">i</span>
+        </label>
+      </UTooltip>
       <input
         v-if="teacherParticipates"
         v-model="teacherName"
@@ -169,7 +172,7 @@
     align-items: center;
     justify-content: center;
     margin: auto 0; /* Vertically centers the pill in the open space */
-    padding: 1.5rem 0;
+    padding: 1rem 0;
   }
 
   .deck-section {
@@ -270,26 +273,46 @@
     margin-top: 1.25rem;
   }
 
+  /* Same white pills as the deck options above */
   .teacher-play-section {
     width: 100%;
-    max-width: 310px;
-    background: #ffffff;
-    border: 2px solid #1a1a1a;
-    border-radius: 18px;
-    padding: 0.75rem 1rem;
+    max-width: 290px;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.6rem;
+  }
+
+  .info-badge {
+    margin-left: auto;
+    display: grid;
+    place-items: center;
+    width: 1.3rem;
+    height: 1.3rem;
+    border-radius: 50%;
+    background-color: #1e3a8a;
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 800;
+    font-style: italic;
+    font-family: Georgia, serif;
   }
 
   .teacher-name-input {
     width: 100%;
-    padding: 0.45rem 0.65rem;
-    border: 1.5px solid #cbd5e1;
-    border-radius: 10px;
-    font-size: 0.95rem;
+    padding: 0.8rem 1rem;
+    border: none;
+    border-radius: 18px;
+    background-color: #ffffff;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    font-size: 1rem;
+    font-weight: 700;
     color: #111111;
     box-sizing: border-box;
+  }
+
+  .teacher-name-input:focus {
+    outline: 2px solid #1e3a8a;
+    outline-offset: 2px;
   }
 
   /* ==========================================================================
@@ -297,6 +320,7 @@
      ========================================================================== */
   .action-section {
     width: 100%;
+    margin-top: 1rem;
     display: flex;
     justify-content: center;
   }
@@ -363,7 +387,8 @@
       font-size: 2.4rem;
     }
 
-    .deck-section {
+    .deck-section,
+    .teacher-play-section {
       max-width: 320px;
     }
 

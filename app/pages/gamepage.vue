@@ -266,7 +266,7 @@
   <main class="game-container">
     <HomeButton confirm-message="Leave the game?" />
     <div class="game">
-      <h1>Stronger Twister</h1>
+      <h1 class="game-title">Stronger Twister</h1>
       <div v-if="currentPlayer" class="turn-banner">
         <div class="turn-icon"></div>
         <div>
@@ -400,9 +400,14 @@
     text-align: center;
   }
 
-  h1 {
+  /* Same title look as the other pages (they use the app font, not Arial) */
+  .game-title {
+    font-family: var(--font-sans);
+    font-weight: 800;
+    color: #111111;
+    letter-spacing: -0.5px;
     font-size: clamp(1.75rem, 8vw, 2.5rem);
-    line-height: 1.2;
+    line-height: 1.15;
     margin: 0 0 clamp(10px, 2.5dvh, 22px) 0;
   }
 
@@ -636,7 +641,7 @@
       max-width: 480px;
     }
 
-    h1 {
+    .game-title {
       font-size: 3rem;
     }
 
